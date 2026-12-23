@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 42 42" color="#fff4dc">
+  <g transform="rotate(-4 19 19)">
+    <rect width="38" height="38" rx="11" fill="#b04836"/>
+    <g transform="translate(3.5 3.5) scale(.96875)">
+      <g fill="currentColor">
+        <ellipse cx="16" cy="8.3" rx="5.1" ry="6"/>
+        <ellipse cx="16" cy="8.3" rx="5.1" ry="6" transform="rotate(72 16 16)"/>
+        <ellipse cx="16" cy="8.3" rx="5.1" ry="6" transform="rotate(144 16 16)"/>
+        <ellipse cx="16" cy="8.3" rx="5.1" ry="6" transform="rotate(216 16 16)"/>
+        <ellipse cx="16" cy="8.3" rx="5.1" ry="6" transform="rotate(288 16 16)"/>
+      </g>
+      <circle cx="16" cy="16" r="4" fill="#b04836"/>
+      <circle cx="16" cy="16" r="1.5" fill="currentColor"/>
+    </g>
+  </g>
+</svg>
