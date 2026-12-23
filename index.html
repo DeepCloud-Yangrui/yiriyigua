@@ -38,7 +38,25 @@
     </section>
     <div class="layout">
       <section class="card profile">
-        <div class="heading"><h2>本命排盘</h2><button id="reset" class="link quiet">清空资料</button></div>
+        <div class="heading">
+          <h2>本命排盘</h2>
+          <div class="profile-tools">
+            <button id="reset" class="link quiet">清空表单</button>
+            <button id="newProfile" class="link">＋ 新增</button>
+          </div>
+        </div>
+        <section class="address-book" aria-label="常用档案">
+          <div id="vaultBar" hidden>
+            <span><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span id="vaultStatus"></span></span>
+            <button class="link" id="vaultAction" type="button">解锁档案</button>
+          </div>
+          <div class="profile-tools" id="profileBar" hidden>
+            <span>常用档案</span>
+            <div id="profileList"></div>
+            <button id="deleteProfile" hidden>删除</button>
+          </div>
+          <div id="profileStatus" role="status"></div>
+        </section>
         <form autocomplete="off" id="profile" novalidate>
           <fieldset class="seg timeMode">
             <legend>出生时间口径</legend>
@@ -66,7 +84,10 @@
           </label>
           <div class="hint">出生时间填写东八区钟表时间，夏令时关闭。</div>
           <p id="error" role="alert" hidden></p>
-          <button class="primary" type="submit">排本命盘 <svg class="icon"><use href="#arrow"/></svg></button>
+          <div class="form-buttons">
+            <button class="secondary" id="saveProfile" type="button">保存档案</button>
+            <button class="primary" type="submit">排本命盘 <svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
         </form>
       </section>
 
@@ -81,11 +102,31 @@
     <div class="heading"><h2 id="dialogTitle"></h2><button class="close" aria-label="关闭">×</button></div>
     <div id="dialogBody"></div>
   </dialog>
+  <dialog id="saveDialog" aria-labelledby="saveTitle">
+    <div class="heading"><h2 id="saveTitle">保存档案</h2>
+      <button type="button" class="close" id="cancelSave" aria-label="取消">×</button>
+    </div>
+    <form id="nameForm" autocomplete="off">
+      <label id="nameLine">档案昵称
+        <input id="profileName" type="text" maxlength="24" placeholder="例如：我、小梅" spellcheck="false" required>
+      </label>
+      <label id="passwordLine" hidden>档案密码
+        <input id="passphrase" type="password" autocomplete="off" required disabled>
+      </label>
+      <label id="repeatLine" hidden>确认档案密码
+        <input id="repeatPassphrase" type="password" autocomplete="new-password" placeholder="再次输入档案密码" required disabled>
+      </label>
+      <p class="hint" id="privacyHint">昵称和出生资料仅保存在此浏览器，使用同一个档案密码加密。</p>
+      <p id="saveError" class="warn" role="alert" hidden></p>
+      <button class="primary" id="confirmSave" type="submit">确认保存</button>
+    </form>
+  </dialog>
   <script src="vendor/lunar.js"></script>
   <script src="vendor/iztro.min.js"></script>
   <script src="chart.js"></script>
   <script src="numbers.js"></script>
   <script src="schedule.js"></script>
+  <script src="profiles.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

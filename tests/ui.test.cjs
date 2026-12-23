@@ -6,7 +6,7 @@ const read = name => fs.readFileSync(path.join(__dirname,'..',name),'utf8')
 test('本地资源完整，无联网接口或表单提交',()=>{
   const html=read('index.html')
   const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1])
-  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','chart.js','numbers.js','schedule.js','app.js'])
+  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','chart.js','numbers.js','schedule.js','profiles.js','app.js'])
   for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
     assert.doesNotMatch(m[1],/^https?:|^\/|\.\./)
     if (m[1].startsWith('#')) assert.ok(html.includes('id="'+m[1].slice(1)+'"'))
@@ -17,7 +17,12 @@ test('本地资源完整，无联网接口或表单提交',()=>{
   assert.match(html,/autocomplete="off"/)
   assert.doesNotMatch(read('style.css'),/https?:/)
   assert.match(read('scene.svg'),/<svg /)
-  assert.doesNotMatch(read('app.js'),/localStorage|sessionStorage|fetch\(|XMLHttpRequest|indexedDB|document\.cookie/)
+  for(const name of scripts.filter(s=>!s.startsWith('vendor/'))){
+    assert.doesNotMatch(read(name),/sessionStorage|fetch\(|XMLHttpRequest|indexedDB|document\.cookie|sendBeacon/)
+    if(name!=='profiles.js') assert.doesNotMatch(read(name),/localStorage/)
+  }
+  assert.match(read('profiles.js'),/localStorage/)
+  assert.match(html,/仅保存在此浏览器/)
 })
 test('排盘、切换、换日及退出清除旧结果，示例只接受固定输入',()=>{
   const app=read('app.js')
