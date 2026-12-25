@@ -10,13 +10,15 @@
   const columnNames = ['年柱','月柱','日柱','时柱']
   const {chartFor,comparePillars} = FolkChart
   const {cast,derive,trigrams} = FolkNumbers
-  const {dayStatus,calendar} = FolkSchedule
+  const {dayStatus,calendar,resolveTarget} = FolkSchedule
   const book = FolkProfiles.open()
   const editor = $('saveDialog')
   let selected = null
   const heading = (title,aside='') => '<div class="heading"><h2>'+title+'</h2>'+aside+'</div>'
   const demoBtn = '<button class="link" id="demo">查看历史示例 ↗</button>'
-  let today, gua, personal
+  const dateInput=$('targetDate')
+  const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
+  let today, target, gua, personal, dateMode='daily'
 
   function openDialog(title,html) {
     $('dialogTitle').textContent=title
@@ -34,15 +36,14 @@
     return {off:'非例行开奖日',manual:'常规开奖日 · 待核对',closed:'公告休市',conflict:'日程冲突',
       open:day.issue?'公告期号 '+day.issue:'公告开奖日'}[day.status]
   }
-  function showToday() {
-    const {date,weekday}=today
-    $('birth').max=date
-    $('scheduleNote').textContent='规则 v1 · 日程核对至 '+calendar.checked+(today.expired?' · 期次表已过期':' · 请以最新公告为准')
+  function showTarget() {
+    const {date,weekday}=target
+    $('scheduleNote').textContent='规则 v1 · 日程核对至 '+calendar.checked+(target.expired?' · 期次表已过期':' · 请以最新公告为准')
     $('today').innerHTML=`
       <div class="today-date">${date.replaceAll('-',' / ')}　周${'日一二三四五六'[weekday]}<span class="sep"></span>${gua.lunar}</div>
       <div class="gua">${symbol(gua.bits,gua.line)}${gua.name}
         <span class="change">变</span>${symbol(gua.after)}${gua.changed}</div>
-      <div class="day-status"><span>${dayText(today)}</span>午时起卦 · ${'一二三四五六'[gua.line-1]}爻动</div>`
+      <div class="day-status"><span>${dayText(target)}</span>午时起卦 · ${'一二三四五六'[gua.line-1]}爻动</div>`
   }
   function castText(g) {
     return `<p>${g.lunar}，取北京时间午时。年支${g.yearBranch}取 ${g.yearNumber}，农历月取 ${g.month}，日取 ${g.day}，相加得 ${g.sum}。午时取 7。</p>
@@ -51,14 +52,15 @@
       动爻　${g.sum+7} 除以 6，取 ${g.line}</p>
       <p>以上取余数，整除时取除数。${g.name}自下往上第 ${g.line} 爻阴阳翻转，得到${g.changed}。</p>`
   }
-  $('castBtn').onclick=()=>openDialog('今日起卦',castText(gua))
+  $('castBtn').onclick=()=>openDialog(target.date+' · 起卦过程',castText(gua))
   $('helpBtn').onclick=()=>openDialog('使用说明',`
     <h3>1　出生资料</h3>
     <p>填写东八区公历出生时间，夏令时关闭。真太阳时使用出生地东经度数，例如东经 105°30′ 填 105.5。勿填写现居地经度。没有经度时可选择北京时间。公历生日支持 1901 年起。</p>
     <h3>2　核对本命盘</h3>
     <p>八字用立春和节令分年、月，紫微用正月初一分年，闰月十六起按次月排盘。晚子时日柱归当日。可填已有八字，用于对照两种排盘口径。修改资料需重新排盘。</p>
-    <h3>3　今日推演</h3>
-    <p>固定按北京午时起卦。仅当天开放手动模拟，常规日为周一、三、六，休市除外。周历不证明实际开奖或是否已开奖。日程核对截至 ${calendar.checked}，期次资料范围至 ${calendar.end}，另含 2026 和 2027 年公告休市日期。请以最新公告为准。</p>
+    <h3>3　选择测算日期</h3>
+    <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。三种方式都按所选日期的北京时间午时起卦。</p>
+    <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
     <p>按四柱的六十甲子序号、宫位地支、卦数与公历日期取数。点号码查看算式。七步映射为自定规则，不代表中奖概率。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
@@ -86,7 +88,7 @@
   }
   function renderEmpty() {
     if (!gua) {
-      slot.textContent='今日历法暂不可用，请核对系统日期或重新打开页面。'
+      slot.textContent='请先选择有效的测算日期。'
       return
     }
     slot.innerHTML=heading('我的推演',demoBtn)+`
@@ -305,23 +307,49 @@
     if (!$('saveProfile').disabled)
       profileNote(selected?'修改只对本次生效，点「更新档案」可保存。':'')
   }
+  function updateTarget() {
+    target=null
+    gua=null
+    $('castBtn').disabled=true
+    if (modal.open) modal.close()
+    $('dialogBody').replaceChildren()
+    dateInput.hidden=dateMode!=='custom'
+    $('dateHint').textContent={
+      daily:'按北京时间今天测算，非开奖日也可使用',
+      custom:'按所选公历日期测算，出生日期不变',
+      next:'从明天起查找下个候选日，实际安排请核对公告'
+    }[dateMode]
+    try {
+      const day=resolveTarget(today,dateMode,dateInput.value)
+      gua=cast(day.date)
+      target=day
+      showTarget()
+      $('castBtn').disabled=false
+    } catch(e) {
+      $('today').textContent=dateMode==='daily'?'今日起卦失败，已清除旧结果。':e.message
+      $('scheduleNote').textContent='请检查测算日期'
+    }
+    // Changing the target invalidates old numbers, never the birth details.
+    if (personal && target) renderChart()
+    else renderEmpty()
+  }
+  $('dateModes').onchange=e=>{
+    checkDay()
+    dateMode=e.target.value
+    if(dateMode==='custom' && !dateInput.value) dateInput.value=today.date
+    updateTarget()
+  }
+  dateInput.oninput=()=>{
+    if(dateMode==='custom' && !checkDay()) updateTarget()
+  }
   function checkDay() {
     const current=dayStatus()
-    if (today?.date===current.date) return false
-    // Expire the old chart before attempting any calculation for a new day.
-    today=null
-    gua=null
+    if (today?.date===current.date && (target || dateMode!=='daily')) return false
+    today=current
+    $('birth').max=today.date
+    // Drop personal results before resolving a new Beijing day, even on failure.
     invalidate()
-    try {
-      gua=cast(current.date)
-      today=current
-      showToday()
-      $('castBtn').disabled=false
-      renderEmpty()
-    } catch {
-      $('today').textContent='今日起卦失败，已清除旧结果。'
-      $('castBtn').disabled=true
-    }
+    updateTarget()
     return true
   }
 
@@ -341,14 +369,14 @@
   }
   function renderBalls(c,date,demo) {
     const r=derive(c,date)
-    const title=demo?'历史示例':'今日模拟'
+    const title=demo?'历史示例':labels[dateMode]
     const action=demo?'<button id="return" class="link">返回我的推演</button>':'<button id="return" class="link">返回核盘</button>'
     const zone=(name,nums)=>`<div class="zone"><span>${name}</span><div class="balls">${nums.map(n=>{
       const index=r.steps.findIndex(s=>s.zone===name && s.value===n)
       return `<button class="ball" data-index="${index}" aria-label="${name} ${pad(n)}" aria-pressed="false">${pad(n)}</button>`
     }).join('')}</div></div>`
     slot.innerHTML=heading(title,action)+`
-      <div class="caption"><span class="badge">${demo?'公开样例':today.status==='manual'?'手动确认':'公告日期'}</span>
+      <div class="caption"><span class="badge">${demo?'公开样例':dayText(target)}</span>
         ${date}　${r.gua.name} → ${r.gua.changed}</div>
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
       <div class="explain"><div id="trace"></div></div>
@@ -369,7 +397,7 @@
     choose(balls[demo?2:0])
   }
   function showDemo() {
-    if (!today) return
+    if (!target) return
     try {
       const c=chartFor({date:'2000-08-16',time:'04:00',gender:'女'},'clock')
       renderBalls(c,'2025-11-01',true)
@@ -381,7 +409,6 @@
     const chosen=c.times[c.mode]
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
-    const enabled=['manual','open'].includes(today.status)
     const near=chosen.near?`<p class="warn">接近${chosen.near.join('／')}时分界，请核对经度和生时。</p>`:''
     const times=choices.map((other,i)=>{
       const t=other.times[other.mode]
@@ -394,15 +421,13 @@
         ${note?'<small class="'+(diffs[i].length?'warn':'match')+'">'+note+'</small>':''}</button>`
     }).join('')
     const confirm=conflict?'<label class="confirm"><input type="checkbox" id="confirmMode">已核对差异，本次使用'+modeName(c.mode)+'</label>':''
-    const manual=today.status==='manual'?'<label class="confirm"><input type="checkbox" id="confirmDay">已核对今日开奖安排，仅作日期模拟</label>':''
     slot.innerHTML=heading('我的推演',demoBtn)+`
       <p class="caption">${c.lunar} · ${c.element}　命宫在${c.positions[0]}，身宫在${c.positions[1]}</p>
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
       <div class="options">${times}</div>${near}
       <div class="actions"><button class="link" id="viewChart">查看时间修正与十二宫 ↗</button></div>
-      <hr><p class="day-note">${dayText(today)}${today.status==='manual'?'，休市情况未核实。':''}
-      ${!enabled&&today.next?' · 下个候选日 '+today.next:''}</p>
-      ${enabled?confirm+manual+'<button id="generate" class="primary">生成今日模拟</button>':''}`
+      <hr><p class="day-note">${target.date} · ${dayText(target)} · 仅作模拟</p>
+      ${confirm}<button id="generate" class="primary">生成${dateMode==='daily'?'今日':dateMode==='next'?'下期':'指定日期'}模拟</button>`
     $('demo').onclick=showDemo
     $('viewChart').onclick=()=>showChart(c)
     for(const btn of slot.querySelectorAll('.compare')) btn.onclick=()=>{
@@ -411,20 +436,19 @@
       markEdited()
       readChart()
     }
-    if (!enabled) return
     const generate=$('generate')
     const sync=()=>{generate.disabled=!!slot.querySelector('input:not(:checked)')}
     for (const box of slot.querySelectorAll('input')) box.onchange=sync
     sync()
     generate.onclick=()=>{
       if (checkDay() || generate.disabled || personal?.chart!==c) return
-      try { renderBalls(c,today.date,false) } catch(e){ invalidate(); error(e.message) }
+      try { renderBalls(c,target.date,false) } catch(e){ invalidate(); error(e.message) }
     }
   }
 
   function readChart() {
     checkDay()
-    if (!today) return
+    if (!target) return
     invalidate()
     try {
       const input=fields()

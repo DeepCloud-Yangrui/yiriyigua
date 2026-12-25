@@ -99,6 +99,17 @@ input{accent-color:var(--pine)}
 .primary .icon{transition:transform .2s}
 .primary:hover .icon{transform:translateX(3px)}
 .result{scroll-margin-top:12px}
+.date-tools{display:flex;align-items:center;gap:14px;margin:0 0 15px;flex-wrap:wrap}
+#dateModes{width:332px;background:#e8ede6}
+#dateModes label:has(input:checked){background:var(--pine);color:white}
+#targetDate{width:170px;margin:0;height:40px}
+#dateHint{font-size:13px;line-height:1.6}
+@media(max-width:650px){
+  .date-tools{gap:9px;margin-bottom:12px}
+  #dateModes{width:100%}
+  #dateHint{font-size:12px}
+  #targetDate{width:100%}
+}
 .caption{gap:10px;color:#60716a;font-size:13px;margin-top:13px;line-height:1.6;flex-wrap:wrap}
 .badge{background:#f5ecde;color:#8d5224;padding:3px 9px}
 .ticket{display:flex;align-items:center;gap:6%;margin:21px 0 25px}

@@ -32,7 +32,17 @@
     </div>
   </header>
   <main class="wrap">
-    <section class="landscape" aria-label="今日卦象">
+    <div class="date-tools">
+      <fieldset id="dateModes" class="seg">
+        <legend>测算方式</legend>
+        <label><input type="radio" name="dateMode" value="daily" autocomplete="off" checked>每日测算</label>
+        <label><input type="radio" name="dateMode" value="custom" autocomplete="off">指定日期</label>
+        <label><input type="radio" name="dateMode" value="next" autocomplete="off">下期测算</label>
+      </fieldset>
+      <input id="targetDate" type="date" aria-label="指定测算日期" min="1901-01-01" max="2100-12-31" autocomplete="off" hidden>
+      <span id="dateHint" class="muted"></span>
+    </div>
+    <section class="landscape" aria-label="测算日卦象">
       <div id="today"></div>
       <button class="link" id="castBtn">查看起卦过程 <svg class="icon"><use href="#arrow"/></svg></button>
     </section>

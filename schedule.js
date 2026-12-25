@@ -39,6 +39,17 @@ const FolkSchedule = (() => {
     }
     return {...current,next:null}
   }
-  return {calendar,dayStatus}
+  // A date input denotes a civil day, independent of the device time zone.
+  function resolveTarget(today,mode,custom,cal=calendar) {
+    if(mode==='daily') return today
+    if(mode==='next' && !today.next) throw Error('暂时找不到下期候选日，请选择指定日期。')
+    const date=mode==='next'?today.next:custom
+    const t=new Date(date+'T00:00:00Z')
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(t.getTime()) ||
+        date<'1901-01-01' || date>'2100-12-31' || t.toISOString().slice(0,10)!==date)
+      throw Error('请选择 1901 至 2100 年间的有效测算日期。')
+    return lookup(t,cal)
+  }
+  return {calendar,dayStatus,resolveTarget}
 })()
 if(typeof module !== 'undefined') module.exports=FolkSchedule

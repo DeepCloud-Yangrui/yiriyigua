@@ -103,7 +103,7 @@ async function exercise(browser,width) {
   assert.ok(await page.isChecked('[name=gender][value=女]'))
   assert.equal(await page.locator('.compare,.ball').count(),0)
   await page.click('#profile [type=submit]')
-  await page.check('#confirmDay')
+  assert.equal(await page.locator('#confirmDay').count(),0)
   await page.check('#confirmMode')
   await page.click('#generate')
   assert.equal(await page.locator('.ball').count(),7)
