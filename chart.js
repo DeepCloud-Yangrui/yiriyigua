@@ -12,6 +12,11 @@ const FolkChart = (() => {
   const elements = ['木','火','土','金','水']
   const stemElements = {甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'}
   const branchElements = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'}
+  const hiddenStems = {
+    子:['癸'],丑:['己','癸','辛'],寅:['甲','丙','戊'],卯:['乙'],辰:['戊','乙','癸'],巳:['丙','戊','庚'],
+    午:['丁','己'],未:['己','丁','乙'],申:['庚','壬','戊'],酉:['辛'],戌:['戊','辛','丁'],亥:['壬','甲']
+  }
+  const seasons = {寅:'春',卯:'春',辰:'春',巳:'夏',午:'夏',未:'夏',申:'秋',酉:'秋',戌:'秋',亥:'冬',子:'冬',丑:'冬'}
   const generates = {木:'火',火:'土',土:'金',金:'水',水:'木'}
   const controls = {木:'土',土:'水',水:'火',火:'金',金:'木'}
   const dayMs = 86400000
@@ -108,7 +113,16 @@ const FolkChart = (() => {
       throw Error('参考八字需为四组有效的六十甲子干支')
     return charts.map(c=>c.pillars.flatMap((p,i)=>p===ref[i]?[]:[i]))
   }
-  function baziAnalyze(pillars, targetDate) {
+  function relationName(day, other) {
+    if (day===other) return '比劫'
+    if (generates[other]===day) return '印'
+    if (generates[day]===other) return '食伤'
+    if (controls[day]===other) return '财'
+    if (controls[other]===day) return '官杀'
+    return '杂气'
+  }
+  function unique(list) { return [...new Set(list)] }
+  function baziAnalyze(pillars, targetDate, options={}) {
     if (!Array.isArray(pillars) || pillars.length!==4 || pillars.some(p=>typeof p!=='string'||p.length!==2))
       throw Error('四柱干支无效，无法进行八字校准')
     const stems=pillars.map(p=>p[0]), zhis=pillars.map(p=>p[1])
@@ -116,19 +130,39 @@ const FolkChart = (() => {
     if (!dayElement || zhis.some(z=>!branchElements[z])) throw Error('四柱干支无效，无法进行八字校准')
     const score=Object.fromEntries(elements.map(e=>[e,0]))
     stems.forEach(s=>score[stemElements[s]]+=2)
-    zhis.forEach(z=>score[branchElements[z]]+=1)
+    const hidden=zhis.map((branch,i)=>({position:'年月日时'[i],branch,stems:hiddenStems[branch].map((stem,j)=>({stem,element:stemElements[stem],weight:[3,2,1][j]||1}))}))
+    hidden.forEach(row=>row.stems.forEach(item=>score[item.element]+=item.weight))
     score[dayElement]+=1
     const monthElement=branchElements[zhis[1]]
+    const monthMain=hiddenStems[zhis[1]][0]
+    const patternRelation=relationName(dayElement,stemElements[monthMain])
+    const patternCandidates=hiddenStems[zhis[1]].map((stem,i)=>({stem,element:stemElements[stem],relation:relationName(dayElement,stemElements[stem]),
+      name:relationName(dayElement,stemElements[stem])+'格',weight:[3,2,1][i]||1}))
+    const pattern={name:patternRelation+'格',monthBranch:zhis[1],monthMain,relation:patternRelation,candidates:patternCandidates,
+      note:'按月令藏干主气归类，兼气列为候选，不强行定格。'}
     const support=score[dayElement]+score[elements[(elements.indexOf(dayElement)+4)%5]]
     const drain=score[generates[dayElement]]+score[controls[dayElement]]+
       score[elements[(elements.indexOf(dayElement)+1)%5]]
     const strong=support>=drain
-    const useful=strong
+    const balanceUseful=strong
       ? [generates[dayElement],controls[dayElement],elements[(elements.indexOf(dayElement)+2)%5]]
       : [dayElement,elements[(elements.indexOf(dayElement)+4)%5]]
-    const avoid=strong
+    const balanceAvoid=strong
       ? [dayElement,elements[(elements.indexOf(dayElement)+4)%5]]
       : [generates[dayElement],controls[dayElement]]
+    const seasonalUseful={春:['金','火'],夏:['水','金'],秋:['火','木'],冬:['火','土']}[seasons[zhis[1]]]
+    const seasonalAvoid={春:['木'],夏:['火'],秋:['金'],冬:['水']}[seasons[zhis[1]]]
+    const structureDefaults={比劫:[controls[dayElement],generates[dayElement]],印:[controls[dayElement],generates[dayElement]],
+      '食伤':[controls[dayElement]],财:[generates[dayElement],elements[(elements.indexOf(dayElement)+4)%5]],官杀:[generates[dayElement]],杂气:balanceUseful}
+    const structureUseful=structureDefaults[patternRelation]||balanceUseful
+    const schools={
+      balance:{name:'扶抑法',useful:unique(balanceUseful),avoid:unique(balanceAvoid),note:'按日主强弱决定扶助或泄耗。',active:true},
+      seasonal:{name:'调候法',useful:unique(seasonalUseful),avoid:unique(seasonalAvoid),note:'按月令季节做寒暖燥湿的辅助判断。',active:false},
+      structure:{name:'格局法',useful:unique(structureUseful),avoid:[],note:'按月令主气格局给出结构性辅助取向。',active:false}
+    }
+    const activeKey=options.school&&schools[options.school]?options.school:'balance'
+    const active=schools[activeKey]
+    const useful=active.useful, avoid=active.avoid
     let day=null
     if (targetDate) {
       if (!/^\d{4}-\d\d-\d\d$/.test(targetDate)) throw Error('八字校准日期无效')
@@ -137,9 +171,9 @@ const FolkChart = (() => {
       day={pillar,stem:pillar[0],branch:pillar[1],element:stemElements[pillar[0]]}
     }
     const dayAdjustment=day ? (useful.includes(day.element)?'喜用神得日气':avoid.includes(day.element)?'当日五行偏忌':'当日五行中性') : '未启用当日校准'
-    return {version:'八字校准 v1 · 简化五行层',pillars,dayElement,monthElement,score,support,drain,
-      strength:strong?'偏旺':'偏弱',useful,avoid,day,dayAdjustment,
-      rule:'命局喜用为主，当日干支为辅。不采用“缺什么补什么”的判断。'}
+    return {version:'八字校准 v2 · 藏干—格局—流派对照',pillars,dayElement,monthElement,score,hidden,hiddenStems:hidden,
+      support,drain,strength:strong?'偏旺':'偏弱',pattern,patternCandidates,schools,activeSchool:activeKey,useful,avoid,day,dayAdjustment,
+      rule:'默认以扶抑法参与取数，调候法和格局法并列展示。三种方法是传统流派的简化对照，不采用“缺什么补什么”的判断。'}
   }
   return {birthTimes, chartFor, comparePillars, lunarAt, positionsFor, cycle, branches, baziAnalyze,
     stemElements, branchElements, elements, generates, controls}

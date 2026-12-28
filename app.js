@@ -62,7 +62,7 @@
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。三种方式都按所选日期的北京时间午时起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
-    <p>梅花取象按体用生克、本卦定基调、互卦定过程、变卦定结果，并用动爻调整取数顺序。八字按日主旺衰、命局喜用和测算日干支做校准。点号码查看完整理由。规则是民俗演绎，不代表中奖概率。</p>
+    <p>梅花取象按体用生克、本卦定基调、互卦定过程、变卦定结果，并用动爻调整取数顺序。八字会读取藏干，按月令主气给出格局，并并列展示扶抑、调候、格局三种简化用神口径。默认只有扶抑法参与号码校准，点号码可查看完整理由。规则是民俗演绎，不代表中奖概率。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
     <p>再次打开时点「解锁档案」，输入密码，再点昵称即可填入。点「＋ 新增」录入另一人。修改资料后点「更新档案」才会保存。点「锁定」会隐藏昵称并清空本次输入和结果。清空表单不会删除已存档案，选中昵称后可单独删除。</p>
@@ -381,7 +381,9 @@
       <div class="reason-head"><b>取象判断</b><span>${r.method.version}</span></div>
       <p>体卦${trigrams[r.gua.body-1]}（${r.gua.bodyElement}）／用卦${trigrams[r.gua.use-1]}（${r.gua.useElement}） · ${r.gua.relation} · ${r.gua.line}爻动</p>
       <p>本卦定基调，互卦定过程，变卦定结果。前区以体卦为主，后区以用卦和变卦为主。</p>
-      <p>八字日主属${b.dayElement}，命局${b.strength}，喜用${b.useful.join('、')}，忌${b.avoid.join('、')}。${b.day?.pillar||''}日${b.dayAdjustment}。</p>
+      <p>八字日主属${b.dayElement}，命局${b.strength}，月令${b.pattern.monthBranch}藏${b.pattern.monthMain}，按月令主气为${b.pattern.name}。默认扶抑法喜用${b.useful.join('、')}，忌${b.avoid.join('、')}。${b.day?.pillar||''}日${b.dayAdjustment}。</p>
+      <p>藏干　${b.hidden.map(row=>row.position+'支'+row.branch+'：'+row.stems.map(x=>x.stem).join('、')).join('　')}</p>
+      <p>流派对照　${b.schools.balance.name}：${b.schools.balance.useful.join('、')}　${b.schools.seasonal.name}：${b.schools.seasonal.useful.join('、')}　${b.schools.structure.name}：${b.schools.structure.useful.join('、')}</p>
       <div class="level-legend"><span class="level-main">主选</span><span class="level-second">次选</span><span class="level-avoid">避开</span></div>
     </div>`
     slot.innerHTML=heading(title,action)+`
