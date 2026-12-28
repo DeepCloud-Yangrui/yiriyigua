@@ -50,7 +50,8 @@
       <p>上卦　${g.sum} 除以 8，取 ${g.upper}（${trigrams[g.upper-1]}）<br>
       下卦　${g.sum+7} 除以 8，取 ${g.lower}（${trigrams[g.lower-1]}）<br>
       动爻　${g.sum+7} 除以 6，取 ${g.line}</p>
-      <p>以上取余数，整除时取除数。${g.name}自下往上第 ${g.line} 爻阴阳翻转，得到${g.changed}。</p>`
+      <p>以上取余数，整除时取除数。${g.name}自下往上第 ${g.line} 爻阴阳翻转，得到${g.changed}。</p>
+      <p>动爻在${g.line<=3?'下卦':'上卦'}，体卦取${trigrams[g.body-1]}，用卦取${trigrams[g.use-1]}。本次体用关系为${g.relation}。</p>`
   }
   $('castBtn').onclick=()=>openDialog(target.date+' · 起卦过程',castText(gua))
   $('helpBtn').onclick=()=>openDialog('使用说明',`
@@ -61,7 +62,7 @@
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。三种方式都按所选日期的北京时间午时起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
-    <p>按四柱的六十甲子序号、宫位地支、卦数与公历日期取数。点号码查看算式。七步映射为自定规则，不代表中奖概率。</p>
+    <p>梅花取象按体用生克、本卦定基调、互卦定过程、变卦定结果，并用动爻调整取数顺序。八字按日主旺衰、命局喜用和测算日干支做校准。点号码查看完整理由。规则是民俗演绎，不代表中奖概率。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
     <p>再次打开时点「解锁档案」，输入密码，再点昵称即可填入。点「＋ 新增」录入另一人。修改资料后点「更新档案」才会保存。点「锁定」会隐藏昵称并清空本次输入和结果。清空表单不会删除已存档案，选中昵称后可单独删除。</p>
@@ -363,8 +364,8 @@
         <div><small>${s.place}在${s.branch}</small><b>${s.palaceNumber}</b></div>
         <div><small>${s.source}</small><b>${s.terms.join(' + ')}</b></div>
       </div>
-      <p class="formula">${terms.join(' + ')} = ${s.total}</p>
-      <p class="method">合计除以 ${left} 取余，整除取 ${left}。剩余号码中第 <b>${s.index}</b> 个是 <b>${pad(s.value)}</b>。</p>
+      <p class="formula">${terms.join(' + ')} = ${s.total}　→　调制后取第 ${s.index} 个</p>
+      <p class="method">${s.stage} · ${s.trigramName}卦属${s.element} · ${s.level} · ${s.reasons.join('；')}。剩余号码中第 <b>${s.index}</b> 个是 <b>${pad(s.value)}</b>。</p>
       <details><summary>查看剩余号码</summary><p class="pool">${s.remaining.map(n=>n===s.value?'<b>'+pad(n)+'</b>':pad(n)).join(' ')}</p></details>`
   }
   function renderBalls(c,date,demo) {
@@ -375,9 +376,18 @@
       const index=r.steps.findIndex(s=>s.zone===name && s.value===n)
       return `<button class="ball" data-index="${index}" aria-label="${name} ${pad(n)}" aria-pressed="false">${pad(n)}</button>`
     }).join('')}</div></div>`
+    const b=r.bazi
+    const reasoning=`<div class="reason-summary">
+      <div class="reason-head"><b>取象判断</b><span>${r.method.version}</span></div>
+      <p>体卦${trigrams[r.gua.body-1]}（${r.gua.bodyElement}）／用卦${trigrams[r.gua.use-1]}（${r.gua.useElement}） · ${r.gua.relation} · ${r.gua.line}爻动</p>
+      <p>本卦定基调，互卦定过程，变卦定结果。前区以体卦为主，后区以用卦和变卦为主。</p>
+      <p>八字日主属${b.dayElement}，命局${b.strength}，喜用${b.useful.join('、')}，忌${b.avoid.join('、')}。${b.day?.pillar||''}日${b.dayAdjustment}。</p>
+      <div class="level-legend"><span class="level-main">主选</span><span class="level-second">次选</span><span class="level-avoid">避开</span></div>
+    </div>`
     slot.innerHTML=heading(title,action)+`
       <div class="caption"><span class="badge">${demo?'公开样例':dayText(target)}</span>
         ${date}　${r.gua.name} → ${r.gua.changed}</div>
+      ${reasoning}
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
       <div class="explain"><div id="trace"></div></div>
       <div class="actions"><button class="link" id="viewChart">${demo?'样例命盘':'本命十二宫'}</button>

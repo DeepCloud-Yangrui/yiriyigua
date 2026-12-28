@@ -9,6 +9,11 @@ const FolkChart = (() => {
   astro.config({ yearDivide: 'normal', dayDivide: 'current' })
   const branches = '子丑寅卯辰巳午未申酉戌亥'
   const cycle = Array.from({length:60}, (_,i) => '甲乙丙丁戊己庚辛壬癸'[i%10] + branches[i%12])
+  const elements = ['木','火','土','金','水']
+  const stemElements = {甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'}
+  const branchElements = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'}
+  const generates = {木:'火',火:'土',土:'金',金:'水',水:'木'}
+  const controls = {木:'土',土:'水',水:'火',火:'金',金:'木'}
   const dayMs = 86400000
 
   // A UTC container for local wall-clock fields. Never read the host's time zone.
@@ -103,6 +108,40 @@ const FolkChart = (() => {
       throw Error('参考八字需为四组有效的六十甲子干支')
     return charts.map(c=>c.pillars.flatMap((p,i)=>p===ref[i]?[]:[i]))
   }
-  return {birthTimes, chartFor, comparePillars, lunarAt, positionsFor, cycle, branches}
+  function baziAnalyze(pillars, targetDate) {
+    if (!Array.isArray(pillars) || pillars.length!==4 || pillars.some(p=>typeof p!=='string'||p.length!==2))
+      throw Error('四柱干支无效，无法进行八字校准')
+    const stems=pillars.map(p=>p[0]), zhis=pillars.map(p=>p[1])
+    const dayElement=stemElements[stems[2]]
+    if (!dayElement || zhis.some(z=>!branchElements[z])) throw Error('四柱干支无效，无法进行八字校准')
+    const score=Object.fromEntries(elements.map(e=>[e,0]))
+    stems.forEach(s=>score[stemElements[s]]+=2)
+    zhis.forEach(z=>score[branchElements[z]]+=1)
+    score[dayElement]+=1
+    const monthElement=branchElements[zhis[1]]
+    const support=score[dayElement]+score[elements[(elements.indexOf(dayElement)+4)%5]]
+    const drain=score[generates[dayElement]]+score[controls[dayElement]]+
+      score[elements[(elements.indexOf(dayElement)+1)%5]]
+    const strong=support>=drain
+    const useful=strong
+      ? [generates[dayElement],controls[dayElement],elements[(elements.indexOf(dayElement)+2)%5]]
+      : [dayElement,elements[(elements.indexOf(dayElement)+4)%5]]
+    const avoid=strong
+      ? [dayElement,elements[(elements.indexOf(dayElement)+4)%5]]
+      : [generates[dayElement],controls[dayElement]]
+    let day=null
+    if (targetDate) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(targetDate)) throw Error('八字校准日期无效')
+      const l=lunarAt({date:targetDate,hour:12,minute:0})
+      const pillar=l.getDayInGanZhi()
+      day={pillar,stem:pillar[0],branch:pillar[1],element:stemElements[pillar[0]]}
+    }
+    const dayAdjustment=day ? (useful.includes(day.element)?'喜用神得日气':avoid.includes(day.element)?'当日五行偏忌':'当日五行中性') : '未启用当日校准'
+    return {version:'八字校准 v1 · 简化五行层',pillars,dayElement,monthElement,score,support,drain,
+      strength:strong?'偏旺':'偏弱',useful,avoid,day,dayAdjustment,
+      rule:'命局喜用为主，当日干支为辅。不采用“缺什么补什么”的判断。'}
+  }
+  return {birthTimes, chartFor, comparePillars, lunarAt, positionsFor, cycle, branches, baziAnalyze,
+    stemElements, branchElements, elements, generates, controls}
 })()
 if (typeof module !== 'undefined') module.exports = FolkChart
