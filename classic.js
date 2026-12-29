@@ -4,7 +4,7 @@ const FolkClassic = (() => {
   const node = typeof module !== 'undefined' && module.exports
   const C = node ? require('./chart') : FolkChart
   const {wrap} = node ? require('./elements') : FolkElements
-  const {cast} = node ? require('./meihua') : FolkMeihua
+  const {cast} = node ? require('./meihua') : (typeof FolkMeihua==='undefined'?{}:FolkMeihua)
   const tailElements='土水火木金土水火木金'
 
   // c456ef1 的七个加法式。两版共享基础和，经典版不传入位置修正。

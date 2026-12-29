@@ -1,7 +1,7 @@
 'use strict'
 
 const FolkMeihuaView = (() => {
-  const {trigrams,trigramElements,readMeihua} = FolkMeihua
+  const {trigrams,trigramElements,readMeihua} = (typeof FolkMeihua==='undefined'?{}:FolkMeihua)
   const label=i=>trigrams[i-1]+trigramElements[i-1]
   function detail(g,ctx,symbol,formula){
     const reading=readMeihua(g,ctx)

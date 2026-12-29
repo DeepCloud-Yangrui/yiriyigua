@@ -254,3 +254,23 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
   .zw-switch button{padding:9px 6px;font-size:12px}
   .zw-select select{padding:7px}
 }
+
+.fx-tools,.fx-choice,.fx-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fx-tools{padding-top:12px;border-top:1px solid var(--border)}
+.fx-tools select,.fx-choice select{font-size:13px;padding:7px 8px}
+.fx-tools button{color:white;background:var(--pine);padding:9px 14px;font-size:13px;border-radius:8px}
+.fx-heading{background:#f7f1e4;padding:9px 12px;color:#834b2e;border-radius:8px;margin-bottom:7px}
+.fx-heading span{font-size:12px}
+.fx-choice b{color:var(--pine)}
+#fxMatrix{table-layout:fixed;border-spacing:3px;width:100%;margin-top:10px;text-align:center}
+#fxMatrix th{font-size:13px;color:var(--pine)}
+#fxMatrix th:first-child{width:1.5em}
+#fxMatrix button{border-radius:6px;background:#f0f1ed;width:100%;padding:9px 0;font-size:13px;white-space:nowrap}
+#fxMatrix .yes{color:#155b4d;background:#e1efe6}
+#fxMatrix .no{color:#973d2c;background:#f9eae2}
+#fxMatrix .mix{color:#744615;background:#f7ebc8}
+#fxMatrix button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+.fx-evidence{border-left:2px solid var(--border);padding-left:12px;margin:7px 0}
+.fx-evidence details{margin:0}
+.fx-evidence summary{font-size:12px;padding:0}
+@media(max-width:390px){#fxMatrix button{font-size:12px}.fx-tools button{padding:9px 10px}}

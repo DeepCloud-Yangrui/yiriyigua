@@ -3,7 +3,7 @@
 const FolkNumbers = (() => {
   const node = typeof module !== 'undefined' && module.exports
   const {wrap} = node ? require('./elements') : FolkElements
-  const {cast,trigrams,trigramElements} = node ? require('./meihua') : FolkMeihua
+  const {cast,trigrams,trigramElements} = node ? require('./meihua') : (typeof FolkMeihua==='undefined'?{}:FolkMeihua)
   const {deriveClassic,deriveSeven} = node ? require('./classic') : FolkClassic
 
   // core-2.1 保留增强版的体用和变卦顺序，仅在第三、四步改用真正的下互和上互。

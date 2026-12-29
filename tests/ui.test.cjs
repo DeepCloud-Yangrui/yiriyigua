@@ -6,7 +6,7 @@ const read = name => fs.readFileSync(path.join(__dirname,'..',name),'utf8')
 test('本地资源完整，无联网接口或表单提交',()=>{
   const html=read('index.html')
   const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1])
-  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','elements.js','chart.js','context.js','sources.js','meihua.js','meihua-view.js','bazi-facts.js','bazi-time.js','bazi.js','bazi-view.js','ziwei-natal.js','ziwei.js','ziwei-flies.js','ziwei-view.js','classic.js','numbers.js','schedule.js','profiles.js','app.js'])
+  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','elements.js','chart.js','context.js','sources.js','meihua.js','meihua-view.js','bazi-facts.js','bazi-time.js','bazi.js','bazi-view.js','ziwei-natal.js','ziwei.js','ziwei-flies.js','ziwei-view.js','fusion-input.js','fusion.js','fusion-view.js','classic.js','numbers.js','schedule.js','profiles.js','app.js'])
   for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
     assert.doesNotMatch(m[1],/^https?:|^\/|\.\./)
     if (m[1].startsWith('#')) assert.ok(html.includes('id="'+m[1].slice(1)+'"'))

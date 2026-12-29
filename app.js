@@ -19,6 +19,7 @@
   const dateInput=$('targetDate')
   const timeInput=$('readingTime')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
+  let policy='combined'
   let today, target, clock, gua, personal, dateMode='daily', version='core-2.1'
 
   function openDialog(title,html) {
@@ -99,7 +100,7 @@
   }
   function renderEmpty() {
     if (!gua) {
-      slot.textContent='请先选择有效的测算日期。'
+      slot.textContent=target?'请填写出生资料，仍可查看八字和紫微。':'请先选择有效的测算日期。'
       return
     }
     slot.innerHTML=heading('我的推演',demoBtn)+`
@@ -118,6 +119,7 @@
   }
   function clearPersonal() {
     form.reset()
+    policy='combined'
     version='core-2.1'
     selected=null
     $('nameForm').reset()
@@ -337,10 +339,16 @@
       const day=resolveTarget(today,dateMode,dateInput.value)
       $('captureTime').disabled=day.date!==today.date
       clock=FolkContext.targetTime(day.date,timeInput.value)
-      gua=FolkMeihua.castTime(clock)
-      target=day
-      showTarget()
-      $('castBtn').disabled=false
+      if (typeof FolkMeihua==='undefined') {
+        target=day
+        $('today').textContent=day.date+' · 梅花模块未载入，模拟不可用。仍可排盘查看其余依据。'
+        $('scheduleNote').textContent=dayText(day)
+      } else {
+        gua=FolkMeihua.castTime(clock)
+        target=day
+        showTarget()
+        $('castBtn').disabled=false
+      }
     } catch(e) {
       $('today').textContent=!timeInput.value?'请填写有效的北京时间':dateMode==='daily'?'今日起卦失败，已清除旧结果。':e.message
       $('scheduleNote').textContent='请检查测算日期'
@@ -442,7 +450,7 @@
   }
   function showDemo() {
     const now=Date.now()
-    if (checkDay(now) || !target) return
+    if (checkDay(now) || !target || !gua) return
     try {
       const c=chartFor({date:'2000-08-16',time:'04:00',gender:'女'},'clock',now)
       renderBalls(c,'2025-11-01',true,now)
@@ -453,7 +461,7 @@
     if (checkDay() || personal?.chart!==c || !clock) return
     try {
       const ctx=FolkContext.makeContext(c,target,{version,dateMode,time:clock.time})
-      view.show(ctx,openDialog)
+      view.show(ctx,openDialog,policy)
     } catch {
       openDialog('解读暂不可用','<p>无法核对本次排盘或所选时刻，请检查出生资料与测算时间。</p>')
     }
@@ -482,12 +490,22 @@
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
       <div class="options">${times}</div>${near}${c.warnings.map(w=>`<p class="warn">${w}</p>`).join('')}
       <div class="read-tools"><button id="readBazi">八字与岁运</button><button id="readZiwei">紫微叠盘</button><button id="viewChart">时间修正与十二宫 ↗</button></div>
+      <div class="fx-tools"><button id="readFusion">三术对照 ↗</button>
+        <label>主术 <select id="fusionPolicy" autocomplete="off">
+          <option value="combined">综合</option><option value="meihua">梅花</option><option value="bazi">八字</option><option value="ziwei">紫微</option>
+        </select></label></div>
       <hr>
       <label class="version-choice">模拟规则
         <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
       <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':'仅作模拟'}</p>
       ${confirm}<button id="generate" class="primary">生成${dateMode==='daily'?'今日':dateMode==='next'?'下期':'指定日期'}模拟</button>`
+    $('demo').disabled=!gua
+    $('readBazi').disabled=typeof FolkBazi==='undefined'
+    $('readZiwei').disabled=typeof FolkZiwei==='undefined'
+    $('readFusion').onclick=()=>readPersonal(c,FolkFusionView)
+    $('fusionPolicy').value=policy
+    $('fusionPolicy').onchange=e=>{policy=e.target.value;renderChart()}
     $('ruleVersion').value=version
     $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
     $('demo').onclick=showDemo
@@ -501,7 +519,7 @@
       readChart()
     }
     const generate=$('generate')
-    const sync=()=>{generate.disabled=preview || !!slot.querySelector('input:not(:checked)')}
+    const sync=()=>{generate.disabled=!gua || preview || !!slot.querySelector('input:not(:checked)')}
     for (const box of slot.querySelectorAll('input')) box.onchange=sync
     sync()
     generate.onclick=()=>{

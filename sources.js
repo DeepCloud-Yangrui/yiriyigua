@@ -94,6 +94,13 @@ const FolkSources = (() => {
     label,element:label.length===2?label[1]:null,sourceId:'ziwei.major-star'
   })]))
   const starNature=name=>nature.get(name)??null
-  return {climate,starNature,lineEntry:(name,line)=>entries.get(name+line)??null}
+  const fusionRules=Object.freeze({
+    'fusion-meihua':'软件约定 · 候选生参照为支持，克参照为制约',
+    'fusion-bazi':'软件约定 · 只取本命扶抑喜忌',
+    'fusion-ziwei':'软件约定 · 财帛三方四正内的流日禄忌定方向，权科中性',
+    'fusion-cross':'软件约定 · 跨术关系不再计票',
+    'fusion-resolve':'软件约定 · 同源合并，保留冲突，每术最多一个方向'
+  })
+  return {fusionRules,climate,starNature,lineEntry:(name,line)=>entries.get(name+line)??null}
 })()
 if(typeof module!=='undefined') module.exports=FolkSources
