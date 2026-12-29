@@ -113,11 +113,9 @@ input{accent-color:var(--pine)}
 .caption{gap:10px;color:#60716a;font-size:13px;margin-top:13px;line-height:1.6;flex-wrap:wrap}
 .reason-summary{margin-top:16px;padding:15px 17px;border-radius:12px;background:#f7f2e8;color:#53635a;font-size:13px;line-height:1.8}
 .reason-summary p{margin-top:5px}
-.reason-head{display:flex;justify-content:space-between;gap:10px;color:var(--pine)}
-.reason-head span{font-size:11px;color:var(--muted)}
-.level-legend{display:flex;gap:8px;margin-top:8px}
-.level-legend span{padding:2px 8px;border-radius:5px;font-size:11px}
-.level-main{background:#dcefe5;color:#21695e}.level-second{background:#eee9d9;color:#8b6b31}.level-avoid{background:#f5ded8;color:#9a4437}
+.version-choice{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+select{background:#f8faf6;color:var(--pine);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font:inherit;max-width:100%}
+.reason-summary summary{font-size:13px}
 .badge{background:#f5ecde;color:#8d5224;padding:3px 9px}
 .ticket{display:flex;align-items:center;gap:6%;margin:21px 0 25px}
 .zone{flex:5}

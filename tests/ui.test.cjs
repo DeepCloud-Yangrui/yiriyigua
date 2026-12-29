@@ -6,7 +6,7 @@ const read = name => fs.readFileSync(path.join(__dirname,'..',name),'utf8')
 test('本地资源完整，无联网接口或表单提交',()=>{
   const html=read('index.html')
   const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1])
-  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','chart.js','numbers.js','schedule.js','profiles.js','app.js'])
+  assert.deepEqual(scripts,['vendor/lunar.js','vendor/iztro.min.js','elements.js','chart.js','context.js','meihua.js','classic.js','numbers.js','schedule.js','profiles.js','app.js'])
   for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
     assert.doesNotMatch(m[1],/^https?:|^\/|\.\./)
     if (m[1].startsWith('#')) assert.ok(html.includes('id="'+m[1].slice(1)+'"'))
@@ -31,6 +31,6 @@ test('排盘、切换、换日及退出清除旧结果，示例只接受固定�
   assert.match(app,/2000-08-16/)
   assert.match(app,/2025-11-01/)
   assert.match(app,/function clearPersonal\(\)/)
-  assert.match(app,/function checkDay\(\)/)
+  assert.match(app,/function checkDay\(now=Date.now\(\)\)/)
   assert.match(app,/function invalidate\(\)/)
 })

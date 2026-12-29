@@ -4,8 +4,8 @@ const {chartFor} = require('../chart')
 const {cast,derive,wrap} = require('../numbers')
 const c = chartFor({date:'2000-08-16', time:'04:00',gender:'女'},'clock')
 const d = '2025-11-01'
-test('本卦、四爻动、变卦、七步原始记录及展示顺序',()=>{
-  const r = derive(c,d)
+test('经典版 · 本卦、四爻动、变卦、七步原始记录及展示顺序',()=>{
+  const r = derive(c,d,{version:'classic-1'})
   assert.deepEqual([r.gua.name,r.gua.line,r.gua.changed],['火泽睽',4,'山泽损'])
   assert.deepEqual(r.steps.map(s=>s.total), [20251128,20251135,20251151,20251142,20251222,20251181,20251157])
   assert.deepEqual(r.steps.map(s=>s.index), [23,21,8,6,7,5,3])
@@ -13,7 +13,7 @@ test('本卦、四爻动、变卦、七步原始记录及展示顺序',()=>{
   assert.deepEqual(r.front,[6,8,9,21,23])
   assert.deepEqual(r.back,[3,5])
   assert.deepEqual(r.steps[4].remaining.slice(0,7),[1,2,3,4,5,7,9])
-  assert.deepEqual(r,derive(c,d))
+  assert.deepEqual(r,derive(c,d,{version:'classic-1'}))
 })
 test('六爻自下而上、整除、跨区同号、组内不重复',()=>{
   assert.equal(wrap(16,8),8)

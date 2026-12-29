@@ -18,7 +18,7 @@
   const demoBtn = '<button class="link" id="demo">查看历史示例 ↗</button>'
   const dateInput=$('targetDate')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
-  let today, target, gua, personal, dateMode='daily'
+  let today, target, gua, personal, dateMode='daily', version='core-2.1'
 
   function openDialog(title,html) {
     $('dialogTitle').textContent=title
@@ -38,7 +38,7 @@
   }
   function showTarget() {
     const {date,weekday}=target
-    $('scheduleNote').textContent='规则 v1 · 日程核对至 '+calendar.checked+(target.expired?' · 期次表已过期':' · 请以最新公告为准')
+    $('scheduleNote').textContent='日程核对至 '+calendar.checked+(target.expired?' · 期次表已过期':' · 请以最新公告为准')
     $('today').innerHTML=`
       <div class="today-date">${date.replaceAll('-',' / ')}　周${'日一二三四五六'[weekday]}<span class="sep"></span>${gua.lunar}</div>
       <div class="gua">${symbol(gua.bits,gua.line)}${gua.name}
@@ -51,9 +51,9 @@
       下卦　${g.sum+7} 除以 8，取 ${g.lower}（${trigrams[g.lower-1]}）<br>
       动爻　${g.sum+7} 除以 6，取 ${g.line}</p>
       <p>以上取余数，整除时取除数。${g.name}自下往上第 ${g.line} 爻阴阳翻转，得到${g.changed}。</p>
-      <p>动爻在${g.line<=3?'下卦':'上卦'}，体卦取${trigrams[g.body-1]}，用卦取${trigrams[g.use-1]}。本次体用关系为${g.relation}。</p>`
+      <p>动爻在${g.line<=3?'下卦':'上卦'}，体卦取${trigrams[g.body-1]}，用卦取${trigrams[g.use-1]}。本次体用关系为${g.relation}。互卦为${g.mutual.name}。</p>`
   }
-  $('castBtn').onclick=()=>openDialog(target.date+' · 起卦过程',castText(gua))
+  $('castBtn').onclick=()=>!checkDay() && openDialog(target.date+' · 起卦过程',castText(gua))
   $('helpBtn').onclick=()=>openDialog('使用说明',`
     <h3>1　出生资料</h3>
     <p>填写东八区公历出生时间，夏令时关闭。真太阳时使用出生地东经度数，例如东经 105°30′ 填 105.5。勿填写现居地经度。没有经度时可选择北京时间。公历生日支持 1901 年起。</p>
@@ -62,7 +62,7 @@
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。三种方式都按所选日期的北京时间午时起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
-    <p>梅花取象按体用生克、本卦定基调、互卦定过程、变卦定结果，并用动爻调整取数顺序。八字会读取藏干，按月令主气给出格局，并并列展示扶抑、调候、格局三种简化用神口径。默认只有扶抑法参与号码校准，点号码可查看完整理由。规则是民俗演绎，不代表中奖概率。</p>
+    <p>历史示例固定用经典版。个人默认用修正版，核盘后可切换。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
     <p>再次打开时点「解锁档案」，输入密码，再点昵称即可填入。点「＋ 新增」录入另一人。修改资料后点「更新档案」才会保存。点「锁定」会隐藏昵称并清空本次输入和结果。清空表单不会删除已存档案，选中昵称后可单独删除。</p>
@@ -108,6 +108,7 @@
   }
   function clearPersonal() {
     form.reset()
+    version='core-2.1'
     selected=null
     $('nameForm').reset()
     invalidate()
@@ -343,9 +344,12 @@
   dateInput.oninput=()=>{
     if(dateMode==='custom' && !checkDay()) updateTarget()
   }
-  function checkDay() {
-    const current=dayStatus()
-    if (today?.date===current.date && (target || dateMode!=='daily')) return false
+  function checkDay(now=Date.now()) {
+    const current=dayStatus(now)
+    if (today?.date===current.date) {
+      if (!target && dateMode==='daily') updateTarget()
+      return false
+    }
     today=current
     $('birth').max=today.date
     // Drop personal results before resolving a new Beijing day, even on failure.
@@ -354,9 +358,14 @@
     return true
   }
 
+  function signed(n) { return n<0?'−'+(-n):n>0?'+'+n:'0' }
   function describe(s) {
     const head=s.zone+'第 '+s.step+' 次取数'
     const terms=[s.dateNumber,...s.pillars,s.palaceNumber,...s.terms]
+    const m=s.modulation
+    const adjustment=s.version==='classic-1'?'经典版沿用基础和':`
+      ${s.stage} · ${s.trigramName}${s.element} · 参与位置计算<br>
+      体用 ${signed(m.relationShift)}　八字 ${signed(m.baziShift)}　动爻 ${signed(m.lineShift)}`
     const left=s.remaining.length
     return `<div class="trace-title"><b>${pad(s.value)} 的由来</b><span>${head}</span></div>
       <div class="terms">
@@ -364,12 +373,15 @@
         <div><small>${s.place}在${s.branch}</small><b>${s.palaceNumber}</b></div>
         <div><small>${s.source}</small><b>${s.terms.join(' + ')}</b></div>
       </div>
-      <p class="formula">${terms.join(' + ')} = ${s.total}　→　调制后取第 ${s.index} 个</p>
-      <p class="method">${s.stage} · ${s.trigramName}卦属${s.element} · ${s.level} · ${s.reasons.join('；')}。剩余号码中第 <b>${s.index}</b> 个是 <b>${pad(s.value)}</b>。</p>
+      <p class="formula">${terms.join(' + ')} = ${s.total}</p>
+      <p class="method">${adjustment}<br>最终和 ${s.finalTotal}，除以 ${left} 取余，整除取末位。<br>余下按升序取第 <b>${s.index}</b> 个，即 <b>${pad(s.value)}</b>。其余位置本步不取。</p>
+      ${s.version==='classic-1'?'':'<p class="method">尾数属'+s.numberElement+'，仅供解读。</p>'}
       <details><summary>查看剩余号码</summary><p class="pool">${s.remaining.map(n=>n===s.value?'<b>'+pad(n)+'</b>':pad(n)).join(' ')}</p></details>`
   }
-  function renderBalls(c,date,demo) {
-    const r=derive(c,date)
+  function renderBalls(c,date,demo,now) {
+    const selectedVersion=demo?'classic-1':version
+    const context=FolkContext.makeContext(c,date,{version:selectedVersion,dateMode:demo?'custom':dateMode},now)
+    const r=derive(c,date,{version:selectedVersion,context})
     const title=demo?'历史示例':labels[dateMode]
     const action=demo?'<button id="return" class="link">返回我的推演</button>':'<button id="return" class="link">返回核盘</button>'
     const zone=(name,nums)=>`<div class="zone"><span>${name}</span><div class="balls">${nums.map(n=>{
@@ -377,18 +389,15 @@
       return `<button class="ball" data-index="${index}" aria-label="${name} ${pad(n)}" aria-pressed="false">${pad(n)}</button>`
     }).join('')}</div></div>`
     const b=r.bazi
-    const reasoning=`<div class="reason-summary">
-      <div class="reason-head"><b>取象判断</b><span>${r.method.version}</span></div>
-      <p>体卦${trigrams[r.gua.body-1]}（${r.gua.bodyElement}）／用卦${trigrams[r.gua.use-1]}（${r.gua.useElement}） · ${r.gua.relation} · ${r.gua.line}爻动</p>
-      <p>本卦定基调，互卦定过程，变卦定结果。前区以体卦为主，后区以用卦和变卦为主。</p>
-      <p>八字日主属${b.dayElement}，命局${b.strength}，月令${b.pattern.monthBranch}藏${b.pattern.monthMain}，按月令主气为${b.pattern.name}。默认扶抑法喜用${b.useful.join('、')}，忌${b.avoid.join('、')}。${b.day?.pillar||''}日${b.dayAdjustment}。</p>
-      <p>藏干　${b.hidden.map(row=>row.position+'支'+row.branch+'：'+row.stems.map(x=>x.stem).join('、')).join('　')}</p>
-      <p>流派对照　${b.schools.balance.name}：${b.schools.balance.useful.join('、')}　${b.schools.seasonal.name}：${b.schools.seasonal.useful.join('、')}　${b.schools.structure.name}：${b.schools.structure.useful.join('、')}</p>
-      <div class="level-legend"><span class="level-main">主选</span><span class="level-second">次选</span><span class="level-avoid">避开</span></div>
-    </div>`
+    const reasoning=selectedVersion==='classic-1'?'':`<details class="reason-summary">
+      <summary>取象依据 · ${r.gua.relation} · 互卦${r.gua.mutual.name}</summary>
+      <p>体为${trigrams[r.gua.body-1]}${r.gua.bodyElement}，用为${trigrams[r.gua.use-1]}${r.gua.useElement}。仅第 2、4、6 步另加动爻位减一。</p>
+      <p>扶抑计分 · 日主${b.dayElement}，扶助 ${b.support}，克泄耗 ${b.drain}，${b.strength}。喜 ${b.useful.join('、')||'无'}，忌 ${b.avoid.join('、')||'无'}。</p>
+      <p>仅供解读 · ${b.day.pillar}日，${b.dayAdjustment}。调候与格局不参与取数。</p>
+    </details>`
     slot.innerHTML=heading(title,action)+`
       <div class="caption"><span class="badge">${demo?'公开样例':dayText(target)}</span>
-        ${date}　${r.gua.name} → ${r.gua.changed}</div>
+        ${date}　${r.gua.name} → ${r.gua.changed} · ${r.version}</div>
       ${reasoning}
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
       <div class="explain"><div id="trace"></div></div>
@@ -398,8 +407,8 @@
       if (checkDay()) return
       personal?renderChart():renderEmpty()
     }
-    $('viewChart').onclick=()=>showChart(c)
-    $('allSteps').onclick=()=>openDialog(title+' · 七步推演',castText(r.gua)+r.steps.map(s=>'<section class="record">'+describe(s)+'</section>').join(''))
+    $('viewChart').onclick=()=>!checkDay() && showChart(c)
+    $('allSteps').onclick=()=>!checkDay() && openDialog(title+' · '+r.version+' · 七步推演',castText(r.gua)+r.steps.map(s=>'<section class="record">'+describe(s)+'</section>').join(''))
     const balls=slot.querySelectorAll('.ball')
     function choose(el) {
       for (const b of balls) b.setAttribute('aria-pressed',String(b===el))
@@ -409,10 +418,11 @@
     choose(balls[demo?2:0])
   }
   function showDemo() {
-    if (!target) return
+    const now=Date.now()
+    if (checkDay(now) || !target) return
     try {
-      const c=chartFor({date:'2000-08-16',time:'04:00',gender:'女'},'clock')
-      renderBalls(c,'2025-11-01',true)
+      const c=chartFor({date:'2000-08-16',time:'04:00',gender:'女'},'clock',now)
+      renderBalls(c,'2025-11-01',true,now)
     } catch(e) { invalidate(); error(e.message) }
   }
 
@@ -436,12 +446,18 @@
     slot.innerHTML=heading('我的推演',demoBtn)+`
       <p class="caption">${c.lunar} · ${c.element}　命宫在${c.positions[0]}，身宫在${c.positions[1]}</p>
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
-      <div class="options">${times}</div>${near}
+      <div class="options">${times}</div>${near}${c.warnings.map(w=>`<p class="warn">${w}</p>`).join('')}
       <div class="actions"><button class="link" id="viewChart">查看时间修正与十二宫 ↗</button></div>
-      <hr><p class="day-note">${target.date} · ${dayText(target)} · 仅作模拟</p>
+      <hr>
+      <label class="version-choice">模拟规则
+        <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
+      </label>
+      <p class="day-note">${target.date} · ${dayText(target)} · 仅作模拟</p>
       ${confirm}<button id="generate" class="primary">生成${dateMode==='daily'?'今日':dateMode==='next'?'下期':'指定日期'}模拟</button>`
+    $('ruleVersion').value=version
+    $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
     $('demo').onclick=showDemo
-    $('viewChart').onclick=()=>showChart(c)
+    $('viewChart').onclick=()=>!checkDay() && showChart(c)
     for(const btn of slot.querySelectorAll('.compare')) btn.onclick=()=>{
       if (btn.dataset.mode===c.mode || checkDay()) return
       form.elements.mode.value=btn.dataset.mode
@@ -453,21 +469,23 @@
     for (const box of slot.querySelectorAll('input')) box.onchange=sync
     sync()
     generate.onclick=()=>{
-      if (checkDay() || generate.disabled || personal?.chart!==c) return
-      try { renderBalls(c,target.date,false) } catch(e){ invalidate(); error(e.message) }
+      const now=Date.now()
+      if (checkDay(now) || generate.disabled || personal?.chart!==c) return
+      try { renderBalls(c,target.date,false,now) } catch(e){ invalidate(); error(e.message) }
     }
   }
 
   function readChart() {
-    checkDay()
+    const now=Date.now()
+    checkDay(now)
     if (!target) return
     invalidate()
     try {
       const input=fields()
       const mode=input.mode
-      const chart=chartFor(input,mode)
+      const {chart}=FolkContext.makeContext(input,target,{mode,dateMode,version},now)
       const choices=[chart]
-      if (input.longitude) choices.push(chartFor(input,mode==='solar'?'clock':'solar'))
+      if (input.longitude) choices.push(chartFor(input,mode==='solar'?'clock':'solar',now))
       const diffs=comparePillars(choices,input.reference)
       personal={chart,choices,diffs}
       renderChart()
@@ -479,8 +497,8 @@
   $('reset').onclick=clearPersonal
   window.addEventListener('pagehide',()=>lockProfiles())
   window.addEventListener('pageshow',e=>{ if (e.persisted) lockProfiles(); checkDay() })
-  window.addEventListener('focus',checkDay)
-  document.addEventListener('visibilitychange',checkDay)
+  window.addEventListener('focus',()=>checkDay())
+  document.addEventListener('visibilitychange',()=>checkDay())
   setInterval(checkDay,1000)
   checkDay()
   clearPersonal()
