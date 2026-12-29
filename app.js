@@ -9,7 +9,7 @@
   const modeName = mode => mode==='solar' ? '真太阳时' : '北京时间'
   const columnNames = ['年柱','月柱','日柱','时柱']
   const {chartFor,comparePillars} = FolkChart
-  const {cast,derive,trigrams} = FolkNumbers
+  const {derive,trigrams} = FolkNumbers
   const {dayStatus,calendar,resolveTarget} = FolkSchedule
   const book = FolkProfiles.open()
   const editor = $('saveDialog')
@@ -17,8 +17,9 @@
   const heading = (title,aside='') => '<div class="heading"><h2>'+title+'</h2>'+aside+'</div>'
   const demoBtn = '<button class="link" id="demo">查看历史示例 ↗</button>'
   const dateInput=$('targetDate')
+  const timeInput=$('readingTime')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
-  let today, target, gua, personal, dateMode='daily', version='core-2.1'
+  let today, target, clock, gua, personal, dateMode='daily', version='core-2.1'
 
   function openDialog(title,html) {
     $('dialogTitle').textContent=title
@@ -43,24 +44,31 @@
       <div class="today-date">${date.replaceAll('-',' / ')}　周${'日一二三四五六'[weekday]}<span class="sep"></span>${gua.lunar}</div>
       <div class="gua">${symbol(gua.bits,gua.line)}${gua.name}
         <span class="change">变</span>${symbol(gua.after)}${gua.changed}</div>
-      <div class="day-status"><span>${dayText(target)}</span>午时起卦 · ${'一二三四五六'[gua.line-1]}爻动</div>`
+      <div class="day-status"><span>${dayText(target)}</span>${clock.time} ${gua.hourBranch}时 · ${'一二三四五六'[gua.line-1]}爻动</div>`
   }
   function castText(g) {
-    return `<p>${g.lunar}，取北京时间午时。年支${g.yearBranch}取 ${g.yearNumber}，农历月取 ${g.month}，日取 ${g.day}，相加得 ${g.sum}。午时取 7。</p>
+    return `<p>${g.lunar}，取北京时间${g.time}。年支${g.yearBranch}取 ${g.yearNumber}，农历月取 ${g.month}，日取 ${g.day}，相加得 ${g.sum}。${g.hourBranch}时取 ${g.hourNumber}。</p>
       <p>上卦　${g.sum} 除以 8，取 ${g.upper}（${trigrams[g.upper-1]}）<br>
-      下卦　${g.sum+7} 除以 8，取 ${g.lower}（${trigrams[g.lower-1]}）<br>
-      动爻　${g.sum+7} 除以 6，取 ${g.line}</p>
+      下卦　${g.total} 除以 8，取 ${g.lower}（${trigrams[g.lower-1]}）<br>
+      动爻　${g.total} 除以 6，取 ${g.line}</p>
       <p>以上取余数，整除时取除数。${g.name}自下往上第 ${g.line} 爻阴阳翻转，得到${g.changed}。</p>
       <p>动爻在${g.line<=3?'下卦':'上卦'}，体卦取${trigrams[g.body-1]}，用卦取${trigrams[g.use-1]}。本次体用关系为${g.relation}。互卦为${g.mutual.name}。</p>`
   }
-  $('castBtn').onclick=()=>!checkDay() && openDialog(target.date+' · 起卦过程',castText(gua))
+  $('castBtn').onclick=()=>{
+    if (checkDay() || !target) return
+    try {
+      const detail=FolkMeihuaView.detail(gua,clock,symbol,castText(gua))
+      openDialog(target.date+' '+clock.time+' · 梅花取象',detail)
+      FolkMeihuaView.bind()
+    } catch(e){ error(e.message) }
+  }
   $('helpBtn').onclick=()=>openDialog('使用说明',`
     <h3>1　出生资料</h3>
     <p>填写东八区公历出生时间，夏令时关闭。真太阳时使用出生地东经度数，例如东经 105°30′ 填 105.5。勿填写现居地经度。没有经度时可选择北京时间。公历生日支持 1901 年起。</p>
     <h3>2　核对本命盘</h3>
     <p>八字用立春和节令分年、月，紫微用正月初一分年，闰月十六起按次月排盘。晚子时日柱归当日。可填已有八字，用于对照两种排盘口径。修改资料需重新排盘。</p>
     <h3>3　选择测算日期</h3>
-    <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。三种方式都按所选日期的北京时间午时起卦。</p>
+    <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00，可指定时刻查看卦象。当天点「取此刻」会固定当前时分。切换时刻只用于对照，回到 12:00 后才可模拟。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
     <p>历史示例固定用经典版。个人默认用修正版，核盘后可切换。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <h3>4　常用档案</h3>
@@ -312,6 +320,8 @@
   function updateTarget() {
     target=null
     gua=null
+    clock=null
+    $('captureTime').disabled=true
     $('castBtn').disabled=true
     if (modal.open) modal.close()
     $('dialogBody').replaceChildren()
@@ -323,12 +333,14 @@
     }[dateMode]
     try {
       const day=resolveTarget(today,dateMode,dateInput.value)
-      gua=cast(day.date)
+      $('captureTime').disabled=day.date!==today.date
+      clock=FolkContext.targetTime(day.date,timeInput.value)
+      gua=FolkMeihua.castTime(clock)
       target=day
       showTarget()
       $('castBtn').disabled=false
     } catch(e) {
-      $('today').textContent=dateMode==='daily'?'今日起卦失败，已清除旧结果。':e.message
+      $('today').textContent=!timeInput.value?'请填写有效的北京时间':dateMode==='daily'?'今日起卦失败，已清除旧结果。':e.message
       $('scheduleNote').textContent='请检查测算日期'
     }
     // Changing the target invalidates old numbers, never the birth details.
@@ -344,12 +356,21 @@
   dateInput.oninput=()=>{
     if(dateMode==='custom' && !checkDay()) updateTarget()
   }
+  timeInput.oninput=()=>{ if(!checkDay()) updateTarget() }
+  $('resetTime').onclick=()=>{ timeInput.value='12:00'; checkDay(); updateTarget() }
+  $('captureTime').onclick=()=>{
+    const now=Date.now()
+    if (checkDay(now) || $('captureTime').disabled) return
+    timeInput.value=new Date(now+8*3600000).toISOString().slice(11,16)
+    updateTarget()
+  }
   function checkDay(now=Date.now()) {
     const current=dayStatus(now)
     if (today?.date===current.date) {
-      if (!target && dateMode==='daily') updateTarget()
+      if (!target && dateMode==='daily' && timeInput.value) updateTarget()
       return false
     }
+    if (today) timeInput.value='12:00'
     today=current
     $('birth').max=today.date
     // Drop personal results before resolving a new Beijing day, even on failure.
@@ -396,7 +417,7 @@
       <p>仅供解读 · ${b.day.pillar}日，${b.dayAdjustment}。调候与格局不参与取数。</p>
     </details>`
     slot.innerHTML=heading(title,action)+`
-      <div class="caption"><span class="badge">${demo?'公开样例':dayText(target)}</span>
+      <div class="caption"><span class="badge">${demo?'公开样例 · 固定 12:00':dayText(target)}</span>
         ${date}　${r.gua.name} → ${r.gua.changed} · ${r.version}</div>
       ${reasoning}
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
@@ -429,6 +450,7 @@
   function renderChart() {
     const {chart:c,choices,diffs}=personal
     const chosen=c.times[c.mode]
+    const preview=clock.time!=='12:00'
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
     const near=chosen.near?`<p class="warn">接近${chosen.near.join('／')}时分界，请核对经度和生时。</p>`:''
@@ -452,7 +474,7 @@
       <label class="version-choice">模拟规则
         <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
-      <p class="day-note">${target.date} · ${dayText(target)} · 仅作模拟</p>
+      <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':'仅作模拟'}</p>
       ${confirm}<button id="generate" class="primary">生成${dateMode==='daily'?'今日':dateMode==='next'?'下期':'指定日期'}模拟</button>`
     $('ruleVersion').value=version
     $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
@@ -465,7 +487,7 @@
       readChart()
     }
     const generate=$('generate')
-    const sync=()=>{generate.disabled=!!slot.querySelector('input:not(:checked)')}
+    const sync=()=>{generate.disabled=preview || !!slot.querySelector('input:not(:checked)')}
     for (const box of slot.querySelectorAll('input')) box.onchange=sync
     sync()
     generate.onclick=()=>{
@@ -483,7 +505,7 @@
     try {
       const input=fields()
       const mode=input.mode
-      const {chart}=FolkContext.makeContext(input,target,{mode,dateMode,version},now)
+      const {chart}=FolkContext.makeContext(input,target,{mode,dateMode,version,time:clock.time},now)
       const choices=[chart]
       if (input.longitude) choices.push(chartFor(input,mode==='solar'?'clock':'solar',now))
       const diffs=comparePillars(choices,input.reference)

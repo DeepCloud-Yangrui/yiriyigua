@@ -6,10 +6,21 @@ const FolkContext = (() => {
 
   // The caller resolves daily/next once. Validate that civil date with the same
   // parser as a custom date, without advancing "next" again or reading a clock.
-  function makeContext(input,target,options={},now=Date.now()) {
+  function targetTime(date,time='12:00') {
     const {resolveTarget}=node ? require('./schedule') : FolkSchedule
+    if (typeof date!=='string') throw Error('测算日期无效')
+    resolveTarget(null,'custom',date)
+    if (typeof time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+      throw Error('请填写有效的北京时间，精确到分钟')
+    const [hour,minute]=time.split(':').map(Number)
+    // 紫微分早子 0、晚子 12。梅花均取子 1，仍用北京时间当日的农历日期。
+    const index=Math.floor((hour+1)/2)
+    return {date,time,hour,minute,index,hourNumber:index%12+1}
+  }
+
+  function makeContext(input,target,options={},now=Date.now()) {
     const raw=typeof target==='string'?target:target?.date
-    const {date}=resolveTarget(null,'custom',raw)
+    const clock=targetTime(raw,options.time)
     const {dateMode=target?.dateMode??'custom',version='core-2.1',mode=input.mode??'clock'}=options
     if (!['daily','next','custom'].includes(dateMode)) throw Error('测算日期来源无效')
     if (!['core-2.1','classic-1'].includes(version)) throw Error('推演版本无效')
@@ -21,10 +32,10 @@ const FolkContext = (() => {
     if (chart.mode!==mode || !chart.times[mode]) throw Error('时间口径改变后请重新排盘')
     return {
       chart, gender:chart.gender, mode, birth:chart.times.clock, selected:chart.times[mode],
-      date, dateMode, time:'12:00', hour:12, minute:0, index:6, hourNumber:7,
+      ...clock, dateMode,
       version, school:'balance', casting:'time'
     }
   }
-  return {makeContext}
+  return {makeContext,targetTime}
 })()
 if (typeof module !== 'undefined') module.exports = FolkContext

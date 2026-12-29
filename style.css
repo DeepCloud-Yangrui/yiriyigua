@@ -197,3 +197,35 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
   .formula,.method{font-size:12px}.caption{font-size:12px}.palaces{grid-template-columns:repeat(2,1fr)}
   .pillars b{font-size:19px}.pillars{padding:12px 0}footer{gap:4px}.heading h2:before{margin-right:7px}
 }
+
+.clock-tools,.read-tabs,.read-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clock-tools{margin-left:auto;font-size:13px}
+#readingTime{width:111px;height:38px;margin:0;padding:0 6px}
+.read-tabs,.read-tools{margin-top:15px;gap:6px}
+.read-tabs button,.read-tools button{padding:9px 14px;border-radius:8px;font-size:13px;color:var(--pine);background:#eff3ed}
+.read-tabs button[aria-pressed=true]{color:white;background:var(--pine)}
+.read-section{font-size:14px;line-height:1.8;margin-top:16px;overflow-wrap:anywhere}
+.read-section h3{margin:12px 0 6px!important;color:var(--pine)}
+.read-section p+p{margin-top:6px}
+.read-section small{color:var(--muted);display:block;font-size:12px}
+.read-section summary{font-size:14px;padding:5px 0}
+.read-quote{background:#faf4e9;border-left:3px solid #b57951;padding:13px 16px;margin:15px 0;border-radius:0 8px 8px 0}
+.read-quote b{display:block;font:600 18px/1.7 var(--serif);margin-bottom:6px}
+.triad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:15px 0}
+.triad>div{background:#f0f4ed;padding:12px 3px;border-radius:10px;min-width:0}
+.triad .hex{width:56%;gap:4px;margin:12px auto;display:flex}
+.triad .hex i{height:5px}
+.triad b{display:block;color:var(--pine)}
+.yao-row,.yao-caption{display:grid;grid-template-columns:3em 1fr 1fr 1.8fr;align-items:center;text-align:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.yao-row.moving{background:#fcf0e7}
+.yao-row .hex{margin:auto}
+@media(max-width:830px){.clock-tools{margin-left:0}}
+@media(max-width:570px){
+  .clock-tools{gap:9px;width:100%;justify-content:space-between}
+  #readingTime{width:92px}
+  .read-section{font-size:13px}
+  .triad .hex{width:55%}
+  .triad .hex i{height:4px}
+  .read-tabs button,.read-tools button{padding:9px 10px}
+  .caption{flex-wrap:wrap;row-gap:6px}
+}
