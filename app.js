@@ -447,6 +447,16 @@
     } catch(e) { invalidate(); error(e.message) }
   }
 
+  function readPersonal(c,view) {
+    if (checkDay() || personal?.chart!==c || !clock) return
+    try {
+      const ctx=FolkContext.makeContext(c,target,{version,dateMode,time:clock.time})
+      view.show(ctx,openDialog)
+    } catch {
+      openDialog('解读暂不可用','<p>无法核对本次排盘或所选时刻，请检查出生资料与测算时间。</p>')
+    }
+  }
+
   function renderChart() {
     const {chart:c,choices,diffs}=personal
     const chosen=c.times[c.mode]
@@ -469,7 +479,7 @@
       <p class="caption">${c.lunar} · ${c.element}　命宫在${c.positions[0]}，身宫在${c.positions[1]}</p>
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
       <div class="options">${times}</div>${near}${c.warnings.map(w=>`<p class="warn">${w}</p>`).join('')}
-      <div class="actions"><button class="link" id="viewChart">查看时间修正与十二宫 ↗</button></div>
+      <div class="read-tools"><button id="readBazi">八字与岁运</button><button id="viewChart">时间修正与十二宫 ↗</button></div>
       <hr>
       <label class="version-choice">模拟规则
         <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
@@ -479,6 +489,7 @@
     $('ruleVersion').value=version
     $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
     $('demo').onclick=showDemo
+    $('readBazi').onclick=()=>readPersonal(c,FolkBaziView)
     $('viewChart').onclick=()=>!checkDay() && showChart(c)
     for(const btn of slot.querySelectorAll('.compare')) btn.onclick=()=>{
       if (btn.dataset.mode===c.mode || checkDay()) return

@@ -229,3 +229,14 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
   .read-tabs button,.read-tools button{padding:9px 10px}
   .caption{flex-wrap:wrap;row-gap:6px}
 }
+
+.pillar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:15px;text-align:center}
+.pillar-grid>div{background:#f1f4ed;border-radius:9px;padding:7px 0;font-size:13px}
+.pillar-grid b{display:block;font:600 21px/1.55 var(--serif);color:var(--pine)}
+.rule-row,.trend-row{border-top:1px solid var(--border);padding:10px 0}
+.rule-row b,.trend-row b{color:var(--pine)}
+.rule-row small,.trend-row small{margin:2px 0}
+.trend-row details{margin:1px 0 0 12px}
+#bzMethod small{margin-top:8px}
+#bzReading .read-tabs button{flex:1 0 auto;padding:9px}
+@media(max-width:410px){#bzReading .read-tabs button{padding:8px 5px;font-size:12px}}
