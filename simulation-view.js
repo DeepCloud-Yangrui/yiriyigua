@@ -89,7 +89,7 @@ const FolkSimulationView=(()=>{
       <p>原组四列同序　融合类别「${chosen.decision.category}」，主术方向「${primary}」，当步取象${chosen.keys[2]?'不同':'相同'}，流日细分${day}。</p>
       <div class="refinement" data-changed="${f.changed}"><b>${status}</b>
         <p>${original}</p><p>${final}</p></div>
-      <details><summary>核对调候规则与事实</summary>
+      <details><summary>核对${r.baziVerdict?'八字裁决':'调候'}规则与事实</summary>
         <small>${f.ruleId} · ${f.revision} · ${f.reasonCode}</small>
         <small>${f.sourceIds.join('、')}</small><small>${f.factIds.join('、')}</small>
       </details>`
@@ -99,7 +99,7 @@ const FolkSimulationView=(()=>{
     const rows=s.ranked.map(item=>`<div class="option-row"><b>${pad(item.value)} · ${item.element}</b>　${item.decision.category}${keys(item)}
       <small>${item.keys[2]?'与当步卦不同':'同当步卦'} · ${item.value===s.value?'本步取出':item.skipReason}</small></div>`).join('')
     const chosen=s.ranked.find(x=>x.value===s.value)
-    const basis=s.version==='fusion-1.2'?'待补五行':'调候首用'
+    const basis=r.baziVerdict?'八字裁决的优先五行':s.version==='fusion-1.2'?'待补五行':'调候首用'
     const source=chosen.sourceId==='mapping-hetu'?'河图本数':'软件按河图延伸的尾数'
     const primary=r.ctx.policy==='combined'?'综合 · 不分主次':names[r.ctx.policy]+'为主 · '+s.decision.directions[r.ctx.policy]
     return `<section class="fusion-step" data-step-id="${s.id}">

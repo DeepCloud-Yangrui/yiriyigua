@@ -93,7 +93,7 @@ const FolkReading = (() => {
   // 逐干展示判定器给出的记录，保留替代干自己的证据，不从同五行推断原干已见。
   function needLines(readings) {
     const n=readings.climateNeed
-    if (!n || readings.ctx.version!=='fusion-1.2') return []
+    if (!n || !['fusion-1.2','fusion-2.0'].includes(readings.ctx.version)) return []
     const b=facts(readings.bazi)
     const required=n.required.join('、')||'未定'
     const lines=['条文要求　'+required+(n.assist?.length?'，辅用'+[...n.assist].join('、'):'')+'。']
@@ -114,14 +114,54 @@ const FolkReading = (() => {
     return lines
   }
 
-  // 核盘、对照与报告共用本命意见。此处没有七步，也不预判哪一步会采用首用。
+  const priorityNames={climate:'调候',bridge:'通关'}
+  function refinementMethod(s) {
+    if(s.version==='fusion-2.0') return (priorityNames[s.refinement.prioritySource]||'额外')+'细分'
+    return s.version==='fusion-1.2'?'待补细分':'首用细分'
+  }
+
+  // 只从本次统一裁决读取方向、限制和唯一优先来源。各步记录另行说明是否采用。
+  function verdictLines(readings) {
+    const v=readings.baziVerdict
+    if(!v || readings.ctx.version!=='fusion-2.0') return []
+    const b=facts(readings.bazi)
+    const {structure,bridges,response}=v
+    const lines=(b?.evidence||[]).map(e=>e.name+' · '+e.verdict+'　'+e.reason)
+    if(structure){
+      lines.push('格局核对　'+structure.reason)
+    }
+    if(bridges){
+      lines.push('通关核对　'+(bridges.paths.length?'明干之间有 '+bridges.paths.length+' 条相生路径。':bridges.reason))
+      for(const path of bridges.paths) lines.push([path.from,path.via,path.to].join('→')+'　'+path.reason)
+    }
+    if(response && b?.layers?.length){
+      lines.push('岁运响应　'+response.reason)
+      for(const l of response.layers){
+        const detail=[l.label,l.pillar,l.tenGod].filter(Boolean).join(' · ')
+        lines.push(detail+'　'+l.reason)
+      }
+    }
+    for(const reason of v.limitations) if(reason!==response?.reason) lines.push('限制　'+reason)
+    for(const e of v.ignored){
+      if(e.reason===e.ignoredReason && response?.layers.some(l=>l.reason===e.reason)) continue
+      lines.push('未采用 · '+e.role+'　'+e.ignoredReason)
+    }
+    const source=priorityNames[v.prioritySource]
+    lines.push('优先来源　'+(source?source+' · '+v.preferredElements.join('、'):'无')+'。')
+    return unique(lines)
+  }
+
+  // 核盘、对照与报告不预判哪一步会采用优先五行。
   function climateNote(readings) {
     const p=readings?.climatePreference
     if (!p || p.version!==readings.ctx.version) return []
     const balance=facts(readings.bazi)?.schools?.balance
     const direction=balance?.favor.length || balance?.avoid.length?
       '支持'+(balance.favor.join('、')||'未定')+'，制约'+(balance.avoid.join('、')||'未定'):'无法判断'
-    const lines=['扶抑方向　'+direction+'。',p.reason]
+    const verdict=readings.baziVerdict
+    const directions=verdict && p.version==='fusion-2.0'?
+      '八字方向　'+[...'木火土金水'].map(e=>e+verdict.directions[e]).join('、'):'扶抑方向　'+direction
+    const lines=[directions+'。',p.reason]
     if (readings.climateNeed) lines.push(...p.disagreements.map(d=>d.reason))
     return lines
   }
@@ -132,7 +172,8 @@ const FolkReading = (() => {
     const pad=n=>String(n).padStart(2,'0')
     const group=values=>values.map(pad).join(' ')
     return [
-      (r.changed?'本步采用':'本步未采用')+(s.version==='fusion-1.2'?'调候待补细分。':'调候首用。')+r.reason,
+      (r.changed?'本步采用':'本步未采用')+(s.version==='fusion-2.0'?refinementMethod(s):
+        s.version==='fusion-1.2'?'调候待补细分':'调候首用')+'。'+r.reason,
       '细分前　'+group(r.originalGroup)+'。原组第 '+r.originalIndex+' 位，取 '+pad(r.originalValue)+'。',
       '细分后　'+group(r.finalGroup)+'。最终位置第 '+s.index+' 位，取 '+pad(s.value)+'。'+
         (r.changed && !r.valueChanged?'组已缩小，取值不变。':'')
@@ -147,7 +188,8 @@ const FolkReading = (() => {
     if (note.length) {
       const pref=readings.climatePreference
       const evidence=needLines(readings)
-      paragraphs.push(note[0],...evidence,...note.slice(1))
+      paragraphs.push(note[0],...evidence,...verdictLines(readings),...note.slice(1))
+      if (readings.baziVerdict) ids.push(...readings.baziVerdict.sourceIds)
       if (readings.climateNeed) ids.push('climate-conditions',...readings.climateNeed.sourceIds)
       if (seasonal?.sourceId?.startsWith('qtbj.')) paragraphs.push('条文线索　'+seasonal.reason)
       ids.push(pref.ruleId,...pref.sourceIds)
@@ -199,7 +241,9 @@ const FolkReading = (() => {
     if (readings.ctx?.version!==version || steps.length!==7 ||
         steps.some((s,i)=>s?.version!==version || s.ordinal!==i+1) ||
         (!fusion && !['classic-1','core-2.1'].includes(version)) ||
-        (version==='fusion-1.2' && !readings.climateNeed) ||
+        (['fusion-1.2','fusion-2.0'].includes(version) && !readings.climateNeed) ||
+        (version==='fusion-2.0' && (!readings.baziVerdict ||
+          steps.some(s=>s.refinement?.prioritySource!==readings.baziVerdict.prioritySource))) ||
         (refined && (readings.climatePreference?.version!==version || steps.some(s=>!s.refinement))))
       return section('映射',['七步记录不完整或版本不一致，暂不解释取数。'])
     const ids=[version,...steps.map(s=>s.sourceId)]
@@ -213,7 +257,8 @@ const FolkReading = (() => {
       ids.push('mapping-hetu','mapping-tail','mapping-rank',first.spec.sourceId)
       if (first.offset) ids.push('mapping-offset')
       if (refined) {
-        const basis=version==='fusion-1.2'?'核实为待补的调候五行':'调候首用'
+        const basis=version==='fusion-2.0'?'八字统一裁决给出的优先五行':
+          version==='fusion-1.2'?'核实为待补的调候五行':'调候首用'
         paragraphs.push(basis+'只在四列完全并列的最高组内细分，不增加八字意见。每步的细分前后使用同一个剩余池，下一步只移除本次实际取出值。')
         for (const s of steps) {
           const r=s.refinement
@@ -300,6 +345,6 @@ const FolkReading = (() => {
     return {begin,finish,clear}
   }
 
-  return {explain,createPreview,climateNote,needLines,refinementLines}
+  return {explain,createPreview,climateNote,needLines,verdictLines,refinementLines,refinementMethod}
 })()
 if (typeof module!=='undefined') module.exports=FolkReading

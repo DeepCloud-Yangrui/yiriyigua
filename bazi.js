@@ -6,7 +6,7 @@ const FolkBazi = (() => {
   const {buildBazi} = node ? require('./bazi-facts') : FolkBaziFacts
   const {readTimeline} = node ? require('./bazi-time') : FolkBaziTime
   const {climate} = node ? require('./sources') : FolkSources
-  const {baziAnalyze} = node ? require('./chart') : FolkChart
+  const {baziAnalyze,stemElements} = node ? require('./chart') : FolkChart
   const {elements,relationOf,controls,generates} = node ? require('./elements') : FolkElements
   const names={balance:'扶抑',seasonal:'调候',structure:'格局',bridge:'通关'}
   const actions={同我:'同类帮身',生我:'生身',我生:'泄身',我克:'耗身',克我:'克身'}
@@ -90,11 +90,76 @@ const FolkBazi = (() => {
       ]}
   }
 
+  function visibleComplete(pillars) {
+    return Array.isArray(pillars) && pillars.length===4 && Array.from(pillars).every((p,i)=>
+      p?.index===i && Object.hasOwn(stemElements,p.stem) && p.stemElement===stemElements[p.stem])
+  }
+  const monthBreak=r=>r.indices.includes(1) && r.status==='成立' && ['冲','刑','害','破'].includes(r.type)
+  const evidencePath=p=>'bazi.facts.'+path(p)
+
+  // 本气用于格局说明。是否依赖受影响的月支，须按实际生效干另查全部藏干的同干根。
+  function structureEvidence(natal) {
+    const sourceIds=['bazi-structure'], {pillars,relations}=natal??{}
+    if (!visibleComplete(pillars) || !Array.isArray(relations) ||
+        !pillars.every(p=>Array.isArray(p.hidden) && p.hidden.length &&
+          p.hidden.every(h=>h && Object.hasOwn(stemElements,h.stem)))) {
+      return {available:false,mainStem:null,mainElement:null,visibleIndices:[],rootIndices:[],
+        rootIndicesByStem:{},breaks:[],monthOnlyRoot:false,factIds:[],sourceIds,
+        reason:'月令、透干、藏干或干支关系资料不全，无法核实唯一根。'}
+    }
+    const mainStem=pillars[1].hidden[0].stem
+    const mainElement=stemElements[mainStem]
+    const visibleIndices=pillars.filter(p=>p.stem===mainStem).map(p=>p.index)
+    const rootIndicesByStem=Object.fromEntries(Object.keys(stemElements).map(stem=>
+      [stem,pillars.filter(p=>p.hidden.some(h=>h.stem===stem)).map(p=>p.index)]))
+    const rootIndices=rootIndicesByStem[mainStem]
+    const seen=new Set(), breaks=[]
+    for (const [i,r] of relations.entries()) {
+      if (!monthBreak(r) || seen.has(r.id)) continue
+      seen.add(r.id)
+      breaks.push({id:r.id,type:r.type,indices:[...r.indices],label:r.label,status:r.status,
+        sourceIds,factIds:['bazi.facts.natal.relations.'+i]})
+    }
+    const factIds=pillars.flatMap(p=>[evidencePath(p)+'.stem',evidencePath(p)+'.hidden'])
+    factIds.push('bazi.facts.natal.relations')
+    const names=indices=>indices.map(i=>pillars[i].name).join('、')
+    const reason='月支'+pillars[1].branch+'本气'+mainStem+mainElement+
+      (visibleIndices.length?'透'+names(visibleIndices):'未透干')+'，同干根见'+names(rootIndices)+'。'+
+      (breaks.length?'月支有'+breaks.map(r=>r.label).join('、')+'，须逐干核实是否另有根。':'月支未见已成立的冲刑害破。')
+    return {available:true,mainStem,mainElement,visibleIndices,rootIndices,rootIndicesByStem,
+      monthOnlyRoot:rootIndices.length===1 && rootIndices[0]===1,breaks,reason,factIds,sourceIds}
+  }
+
+  // 只看四个明干。重复出现的起点和终点保留柱位，不复制整条路径。
+  function bridgePaths(pillars) {
+    const visible=e=>pillars.filter(p=>p.stemElement===e).map(p=>p.index)
+    const paths=[]
+    for (const from of elements) {
+      const to=controls[from], via=generates[from]
+      const fromIndices=visible(from), toIndices=visible(to), viaIndices=visible(via)
+      if (!fromIndices.length || !toIndices.length || generates[via]!==to) continue
+      paths.push({from,via,to,fromIndices,toIndices,viaIndices,visible:viaIndices.length>0})
+    }
+    return paths
+  }
+
+  function bridgeEvidence(natal) {
+    const sourceIds=['bazi-bridge'], pillars=natal?.pillars
+    if (!visibleComplete(pillars))
+      return {available:false,paths:[],reason:'四柱明干不全，无法核实通关路径。',sourceIds,factIds:[]}
+    const factIds=pillars.map(p=>evidencePath(p)+'.stem')
+    const paths=bridgePaths(pillars).map(p=>({...p,sourceIds,factIds,
+      reason:p.from+'克'+p.to+'，'+p.from+'生'+p.via+'、'+p.via+'生'+p.to+'。'+
+        (p.visible?p.via+'已经透干，不再优先。':p.via+'未透干，仍须核对扶抑与调候。')}))
+    const reason=paths.map(p=>p.reason).join('')||'四柱明干之间未见相克，无通关路径。'
+    return {available:true,paths,reason,sourceIds,factIds}
+  }
+
   function patternOf({pillars,relations}) {
     const month=pillars[1], main=month.hidden[0]
     const visible=main.visibleAt.map(i=>pillars[i].name)
     const roots=pillars.filter(p=>p.hidden.some(h=>h.stem===main.stem)).map(branchLabel)
-    const breaks=relations.filter(r=>r.indices.includes(1) && r.status==='成立' && ['冲','刑','害','破'].includes(r.type))
+    const breaks=relations.filter(monthBreak)
     const details=[
       main.stem+(visible.length?'透'+visible.join('、'):'未透干')+'，同干根见'+roots.join('、')+'。',
       breaks.length?'月支并见'+breaks.map(r=>r.label).join('、')+'，需核对破格条件。':'月支未见已成立的冲、刑、害、破。'
@@ -108,9 +173,7 @@ const FolkBazi = (() => {
   function bridgesOf({pillars}) {
     const visible=e=>pillars.filter(p=>p.stemElement===e).map(stemLabel).join('、')
     const details=[]
-    for (const from of elements) {
-      const to=controls[from], via=generates[from]
-      if (!visible(from) || !visible(to)) continue
+    for (const {from,via,to} of bridgePaths(pillars)) {
       details.push(visible(from)+'克'+visible(to)+'。可看'+from+'生'+via+'、'+via+'生'+to+'。'+
         (visible(via)?'中间五行见'+visible(via)+'。':via+'未透干。'))
     }
@@ -212,6 +275,6 @@ const FolkBazi = (() => {
     return {facts,findings,warnings,status}
   }
 
-  return {buildBazi,assessNatal,readBaziAt}
+  return {buildBazi,assessNatal,readBaziAt,structureEvidence,bridgeEvidence}
 })()
 if (typeof module !== 'undefined') module.exports=FolkBazi

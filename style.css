@@ -311,9 +311,11 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
 .refinement{background:#fff;color:#40544b;font-variant-numeric:tabular-nums}
 .refinement[data-changed="true"]{border-left:3px solid var(--pine);color:var(--pine)}
 .refinement p{margin-top:5px}
-.climate-need{border-top:1px solid #dcd3c2;padding-top:6px}
-.climate-need summary{font-size:13px;line-height:1.8;font-weight:600}
-.climate-need p{margin-top:5px}
+.climate-need,.bazi-verdict{border-top:1px solid #dcd3c2;padding-top:6px}
+.climate-need summary,.bazi-verdict summary{font-size:13px;line-height:1.8;font-weight:600}
+.climate-need p,.bazi-verdict p{margin-top:5px}
+.verdict-record{border-top:1px solid #dcd3c2;padding:4px 0}
+.verdict-record small{display:block;line-height:1.65;color:#52625c}
 .book-filters,.book-nav,.source-pills{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}
 .book-filters input[type=search]{flex:1 1 140px;margin:0;min-width:0;padding:7px;font-size:13px}
 .book-filters select{font-size:13px;padding:9px 6px}

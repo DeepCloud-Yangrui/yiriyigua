@@ -81,12 +81,23 @@ const FolkReaderView=(()=>{
     const evidence=need.length?`<details class="climate-need">
       <summary>调候条件 · ${escape(readings.climateNeed.status)}　查看逐干依据</summary>
       ${paragraphs(need)}</details>`:''
-    return '<aside class="climate-note">'+paragraphs(lines)+evidence+'</aside>'
+    const verdict=FolkReading.verdictLines(readings)
+    const details=verdict.length?`<details class="bazi-verdict">
+      <summary>八字裁决 · 依据、限制与响应</summary>
+      ${paragraphs(verdict)}
+      <details><summary>查看每条依据的来源与位置</summary>
+      ${readings.baziVerdict.evidence.map(e=>`<div class="verdict-record">
+        <p>${escape(e.layer)} · ${escape(e.role)} · ${e.used?'采用':'未采用'}</p>
+        <p>${escape(e.reason)}${e.reason===e.ignoredReason?'':escape(e.ignoredReason)}</p>
+        <small>${escape(e.sourceIds.join('、'))}</small><small>${escape(e.factIds.join('、'))}</small>
+      </div>`).join('')}</details>
+    </details>`:''
+    return '<aside class="climate-note">'+paragraphs(lines)+evidence+details+'</aside>'
   }
 
   function refinementSummary(steps) {
     const changed=steps.filter(s=>s.refinement.changed)
-    const method=steps[0].version==='fusion-1.2'?'待补细分':'首用细分'
+    const method=FolkReading.refinementMethod(steps[0])
     if (!changed.length) return '七步均未采用'+method+'。点号码可查看原因。'
     const ordinals=rows=>'第 '+rows.map(s=>s.ordinal).join('、')+' 步'
     const same=changed.filter(s=>!s.refinement.valueChanged)

@@ -4,12 +4,12 @@
 
 在浏览器里排八字和紫微斗数命盘，按指定时刻或报数起卦。你可以单独读卦、查调候，也可以对照三术对同一五行的不同判断。需要模拟时，点开任意一个号码就能复查它在七步中的取出过程。
 
-**[下载离线版（ZIP）](https://github.com/DeepCloud-Yangrui/yiriyigua/archive/refs/heads/main.zip)** · [三术判断](docs/rules/fusion-1.md) · [七步复算](docs/rules/mapping.md) · [调候出处表](docs/rules/climate.md) · [验收记录](docs/rules/acceptance.md)
+**[下载离线版（ZIP）](https://github.com/DeepCloud-Yangrui/yiriyigua/archive/refs/heads/main.zip)** · [三术判断](docs/rules/fusion-1.md) · [七步复算](docs/rules/mapping.md) · [调候出处表](docs/rules/climate.md) · [调候条件表](docs/rules/climate-conditions.md) · [验收记录](docs/rules/acceptance.md)
 
 下载后把整个压缩包解压，用 Chrome 或 Edge 打开文件夹里的 `index.html`。不用安装软件或启动服务器，断网也能用。
 
 > [!NOTE]
-> 个人排盘默认使用 **融合版 `fusion-1`**。首页的历史示例固定为经典版，便于复查原来的 09。所有解读均在本地生成。
+> 个人排盘默认使用 **融合版 `fusion-1`**。排盘后可在「模拟规则」中选 1.1、1.2 或 2.0。首页的历史示例固定为经典版，便于复查原来的 09。所有解读均在本地生成。
 >
 > 取数规则由本项目自行设计，仅供民俗娱乐。没有证据表明这套方法能提高中奖概率，请勿据此购彩。
 
@@ -34,7 +34,7 @@
 | 下期测算 | 从北京时间明天起找下一个候选日，即使今天是常规开奖日也会跳过今天 |
 
 - **时间起卦**默认取北京时间 12:00。融合版可以指定时分，测算当天还能点「取此刻」。
-- **报数起卦**输入两个 1 至 9999 的整数，自动使用融合版。例如输入 8 和 16，得到坤为地、上六动。
+- **报数起卦**输入两个 1 至 9999 的整数，已选融合版本保持不变，从经典版或修正版报数会切至默认融合版。例如输入 8 和 16，得到坤为地、上六动。
 - **记录外应**只在本次页面保留观察内容。时间起卦时，另行开启数字偏移才会改变最高同序组内的位置。报数起卦禁用这项偏移。
 
 ## 用自己的资料排盘
@@ -48,16 +48,31 @@
 | 模拟规则 | 适用场景 |
 | --- | --- |
 | 融合版 `fusion-1`（默认） | 先按三术意见分类，再看主术、取象与流日。动爻在同序组内定位 |
+| [融合版 1.1](docs/rules/fusion-1.1.md) | 只在最高并列组，按与扶抑同向的单一调候首用细分一次 |
+| [融合版 1.2](docs/rules/fusion-1.2.md) | 先看分段、透藏、根气和替代。原局确实待补，才考虑细分 |
+| [融合版 2.0](docs/rules/fusion-2.0.md) | 八字只给一个方向。可查看格局限制、同干响应和通关路径 |
 | 修正版 `core-2.1` | 在原七步基础上计算体用、五行和动爻偏移 |
 | 经典版 `classic-1` | 沿用历史示例的原始七步 |
 
-切回旧版时请选择时间起卦并点「回到午时」。融合所需的资料不足时，页面会指出原因，由你选择是否切换。
+在「模拟规则」中主动选版本。切换后重新生成，旧结果会清空。想退回默认版，直接选 `fusion-1`。切到经典版或修正版时，请改用时间起卦并点「回到午时」。若缺执行文件，请重新解压完整目录，或手动切回可用版本。
+
+## 对照一次调候如何改变取序
+
+用女、北京时间 **2000-02-05 12:00** 排盘，指定测算日期 **2025-11-01**，时间起卦、午时、综合，不开外应偏移。
+
+1. 在默认版生成模拟，打开「查看七步推演」。第 3 步取 **14**。
+2. 选 1.1 重新生成。癸寅条目先看辛金，扶抑也支持金。原组 12 个缩为 5 个，动爻定位后取 **04**。
+3. 改选 1.2。辛未见，庚已透且有根，符合本版的替代条件。调候不再优先，第 3 步回到 **14**。
+
+想核对 2.0 的通关路径，可把出生日期改为 **2000-06-07**，其余设置不变。第 6 步从 `04 05 09 10` 收窄到 `05 10`，两次定位都取 **10**。查看「原组」和「最终组」就能看出区别。再把外应偏移固定为 1，1.2 第 6 步取 04，2.0 取 05。
+
+各融合版均以扶抑决定八字方向。调候与扶抑相反时，保留分歧和出处，不额外投票。2.0 只有在调候所需均已满足时才考虑通关。大运或流年与流月同时出现待补的同一干时，可暂停该项优先。流日仍只用原有排序列，流时只供解读。
 
 ## 查一个调候条目
 
 在顶部打开「典籍与规则」，选择「调候条目」，输入 `乙酉`、`乙日酉月` 或 `qtbj.乙酉`。同一条记录里能看到白露和秋分两段的区别、原书季篇和段号。也可以在本命盘里点「八字与岁运 → 旺衰与喜忌 → 调候」。
 
-[《穷通宝鉴》调候表](docs/rules/climate.md)覆盖十个日干和十二个节令月支的 **120 种组合**。并用的天干分别列出，需看节气或命局的条目保留条件。调候只用于解读，融合排序仍用本命扶抑。另可检索[六十四卦的 384 个爻位](docs/rules/lines.md)。
+[《穷通宝鉴》调候表](docs/rules/climate.md)覆盖十个日干和十二个节令月支的 **120 种组合**。并用的天干分别列出，需看节气或命局的条目保留条件。默认版保留原来的对照解读。1.2 和 2.0 的[逐条条件表](docs/rules/climate-conditions.md)区分 34 条可执行、83 条部分可执行、3 条仅解读。缺少必要条件时保留未定。另可检索[六十四卦的 384 个爻位](docs/rules/lines.md)。
 
 ## 保存一次，下次点昵称就能填好
 
@@ -102,15 +117,15 @@
 <details>
 <summary>开发与测试</summary>
 
-[chart.js](chart.js) 排盘，[meihua.js](meihua.js) 起卦，[climate.js](climate.js) 按日干月支查调候，[numbers.js](numbers.js) 选择版本，[replay.js](replay.js) 复算融合七步，[schedule.js](schedule.js) 解析测算日期并提供开奖日提醒，[app.js](app.js) 负责页面交互。
+[chart.js](chart.js) 排盘，[meihua.js](meihua.js) 起卦，[climate.js](climate.js) 按日干月支查调候，[rule-versions.js](rule-versions.js) 登记版本和修订，[climate-need.js](climate-need.js) 查原局需求，[bazi-verdict.js](bazi-verdict.js) 统一八字判断，[climate-choice.js](climate-choice.js) 细分最高并列组，[replay.js](replay.js) 复算融合七步，[schedule.js](schedule.js) 解析测算日期并提供开奖日提醒，[app.js](app.js) 负责页面交互。
 
-在仓库根目录用 Node.js 24 运行单元测试。
+在仓库根目录用 Node.js 24 运行单元测试。需要逐盘查差异时，设置环境变量 `FOLK_COMPARISON=1`，再运行 `node --test tests/fusion-comparison.test.cjs`。
 
 ```sh
 node --test tests/*.test.cjs
 ```
 
-浏览器测试需要本机安装 Chrome，并能从 `node_modules` 或 `NODE_PATH` 加载 `playwright-core`（本轮验证使用 1.62.1）。以下六套测试使用隔离环境和样例资料。
+浏览器测试需要本机安装 Chrome，并能从 `node_modules` 或 `NODE_PATH` 加载 `playwright-core`（本轮验证使用 1.62.1）。以下七套测试使用隔离环境和样例资料。
 
 ```sh
 node tests/browser.cjs
@@ -119,6 +134,7 @@ node tests/partial-browser.cjs
 node tests/fusion-browser.cjs
 node tests/reading-browser.cjs
 node tests/climate-browser.cjs
+node tests/upgrade-browser.cjs
 ```
 
 网页离线使用 [lunar-javascript 1.7.9](https://www.npmjs.com/package/lunar-javascript/v/1.7.9) 和 [iztro 2.7.1](https://www.npmjs.com/package/iztro/v/2.7.1)。[许可说明](vendor/LICENSES.txt)与原始文件都在 `vendor` 目录下。核对 SHA-256 时请保留原始换行符。

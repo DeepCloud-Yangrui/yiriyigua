@@ -12,6 +12,11 @@ const FolkReplay = (() => {
   const values=rows=>rows.map(row=>row.value)
 
   // 先去掉上轮已取项，再看首对换位者。新一轮若完全同序，恢复按数值排列。
+  function basis(version,refinement) {
+    if (version==='fusion-1.1') return '调候首用'
+    return refinement?.prioritySource==='bridge'?'通关':'调候待补'
+  }
+
   function changeSince(previous,{ranked,refinement}) {
     const before=previous.ranked.filter(c=>c.value!==previous.value)
     const i=ranked.findIndex((c,i)=>c.value!==before[i].value)
@@ -21,9 +26,9 @@ const FolkReplay = (() => {
       let reason=key<0?'四项同序，按数值升序':columns[key]+'优先'
       if (refinement?.changed && refinement.finalGroup.includes(first.value) &&
           refinement.originalGroup.includes(other.value) && !refinement.finalGroup.includes(other.value))
-        reason=previous.version==='fusion-1.1'?'四项同序，按调候首用优先':'四项同序，按调候待补优先'
+        reason='四项同序，按'+basis(previous.version,refinement)+'优先'
       else if (key<0 && previous.refinement?.changed)
-        reason='上轮调候细分不再适用，恢复本步原序'
+        reason='上轮'+(previous.refinement.prioritySource==='bridge'?'通关':'调候')+'细分不再适用，恢复本步原序'
       return '与上轮剩余顺序相比，第 '+(i+1)+' 位先变化。'+first.value+' 排到 '+other.value+' 前，'+reason+'。'
     }
     for (const [key,name] of columns.entries()) {
@@ -60,13 +65,14 @@ const FolkReplay = (() => {
     const index=position(group.length)
     const value=group[index-1]
     if (refinement) refinement.valueChanged=refinement.originalValue!==value
+    const cause=refinement?.prioritySource==='bridge'?'通关':'调候'
     const {decision,element:numberElement}=ranked.find(c=>c.value===value)
     function skip(c) {
       if (c.value===value) return ''
       if (!c.eligible) return '三术资料不足，本步不可选。'
       const key=difference(c,first)
       if (key<0 && refinement?.changed && !group.includes(c.value))
-        return '与取出项原四列并列，本步'+(version==='fusion-1.1'?'调候首用':'调候待补')+'优先取'+refinement.preferredElements.join('、')+'，本项留在本区。'
+        return '与取出项原四列并列，本步'+basis(version,refinement)+'优先取'+refinement.preferredElements.join('、')+'，本项留在本区。'
       return key<0?'与取出项同序，本次落在第 '+index+' 位。':columns[key]+'排在本步同序组之后。'
     }
     return {
@@ -75,8 +81,8 @@ const FolkReplay = (() => {
       poolLength:ranked.length,remaining:values(ranked),ranked:ranked.map(c=>({...c,skipReason:skip(c)})),
       group,line,offset,index,value,decision,sourceId:'fusion-step',ruleId:'fusion-step',
       ...(refinement?{refinement}:{}),
-      selectionReason:decision.category+(refinement?.changed?'，调候细分后 ':'，同序 ')+group.length+' 个，取第 '+index+' 位，即 '+value+'。',
-      skipReason:refinement?.changed?'本步只在调候细分后的最终组取一个，其余候选留在本区。':
+      selectionReason:decision.category+(refinement?.changed?'，'+cause+'细分后 ':'，同序 ')+group.length+' 个，取第 '+index+' 位，即 '+value+'。',
+      skipReason:refinement?.changed?'本步只在'+cause+'细分后的最终组取一个，其余候选留在本区。':
         '只在排首位的可用同序组内取一个，其余候选留在本区。',
       changeReason:zone==='front'?'前区首次排序。':'后区独立起排，不沿用前区顺序。'
     }

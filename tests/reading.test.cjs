@@ -337,3 +337,81 @@ test('1.2 相克只作线索，展示时不把「部分具备」改成「受制�
   assert.match(note,/示例戊土克壬水.*不据此断定失效/)
   assert.match(note,/满足程度.*部分具备/)
 })
+
+function unifiedReading(day,time,target=date,readingTime='12:00',simulate=true) {
+  const ctx=makeContext({...birth,date:day,time},target,{version:'fusion-2.0',time:readingTime,
+    external:{text:'自由观察不得进入报告',time:'2025-10-31 16:30'}},now)
+  const {readings,steps}=simulate?derive(ctx.chart,target,{context:ctx}):{readings:collect(ctx),steps:[]}
+  const article=require('../reading').explain(readings,front(readings),steps,require('../catalog'))
+  return {readings,steps,article}
+}
+
+test('2.0 调候已满足时追溯通关路径，第六步仅缩小组，记录前后都取 10',()=>{
+  const {readings,steps,article}=unifiedReading('2000-06-07','12:00')
+  const v=readings.baziVerdict
+  assert.equal(v.prioritySource,'bridge')
+  assert.deepEqual(v.preferredElements,['土'])
+  const basis=text(article,2), mapping=text(article,3)
+  assert.match(basis,/八字方向.*土支持/)
+  assert.match(basis,/条文要求.*壬.*满足程度.*已有/s)
+  assert.match(basis,/格局.*通关.*火→土→金.*岁运/s)
+  assert.match(basis,/优先来源.*通关.*土/)
+  assert.ok(basis.includes(v.reason))
+  for(const e of v.ignored) assert.ok(basis.includes(e.ignoredReason),e.role)
+  for(const l of v.response.layers) {
+    assert.ok(basis.includes(l.reason),l.key)
+    assert.ok(!basis.includes(l.reason+l.reason),l.key)
+  }
+  for(const id of ['fusion-2.0','bazi-verdict','bazi-response','bazi-bridge','bazi-structure'])
+    assert.ok(article.sections.at(-1).sourceIds.includes(id),id)
+  assert.match(mapping,/第 6 步.*本步采用通关细分.*04 05 09 10.*05 10.*组已缩小，取值不变/)
+  assert.equal(mapping.match(/本步采用/g)?.length,1)
+  assert.equal(steps[5].value,10)
+  assert.doesNotMatch(JSON.stringify(article),/自由观察不得进入报告|16:30|2000-06-07|undefined|NaN|\[object Object\]/)
+})
+
+test('2.0 流年流月同见庚时仍列本命待补，额外优先暂停；流时单见庚不能暂停',()=>{
+  const active=unifiedReading('1999-02-09','04:00')
+  const paused=unifiedReading('1999-02-09','04:00','2020-04-15')
+  assert.match(text(active.article,2),/优先来源.*调候.*金/)
+  assert.match(text(active.article,3),/第 3 步.*本步采用调候细分.*取 04/)
+  assert.deepEqual(active.readings.climateNeed,paused.readings.climateNeed)
+  const note=text(paused.article,2)
+  assert.match(note,/满足程度.*待补/)
+  assert.match(note,/流年.*庚子.*流月.*庚辰/s)
+  assert.match(note,/暂停/)
+  assert.match(note,/优先来源.*无/)
+  assert.equal(text(paused.article,3).match(/本步未采用/g)?.length,7)
+  assert.doesNotMatch(text(paused.article,3),/本步采用通关/)
+})
+
+test('2.0 未模拟时只看命盘和当期限制，流时与流日分层，不向旧版带入统一判断',()=>{
+  const before=unifiedReading(birth.date,birth.time,date,'12:59',false)
+  const after=unifiedReading(birth.date,birth.time,date,'13:00',false)
+  for(const [result,hour] of [[before,'庚午'],[after,'辛未']]){
+    const basis=text(result.article,2)
+    assert.match(basis,/八字内部分歧.*水/)
+    assert.match(basis,new RegExp('流日.*甲戌.*流时.*'+hour,'s'))
+    assert.match(text(result.article,3),/未生成/)
+    assert.doesNotMatch(basis,/本步采用|最终位置/)
+  }
+  assert.deepEqual(before.readings.climateNeed,after.readings.climateNeed)
+  const natal=unifiedReading(birth.date,birth.time,'1999-01-01','12:00',false)
+  assert.doesNotMatch(text(natal.article,2),/流日.*甲戌|流时.*辛未/)
+  for(const version of ['fusion-1.2','fusion-1.1','fusion-1']){
+    const r=collect(context({version}))
+    const prior=require('../reading').explain(r,front(r),[],require('../catalog'))
+    assert.doesNotMatch(JSON.stringify(prior),/bazi-verdict|bazi-response|优先来源|当期响应/)
+  }
+})
+
+test('2.0 分用条件未核时不转向通关，混入其他优先来源时不引用这组七步',()=>{
+  const {readings,article,steps}=unifiedReading('2000-11-14','04:00')
+  assert.match(text(article,2),/满足程度.*未定/)
+  assert.match(text(article,2),/优先来源.*无/)
+  assert.equal(text(article,3).match(/本步未采用/g)?.length,7)
+  const wrong=steps.map((s,i)=>i===6?{...s,refinement:{...s.refinement,prioritySource:'bridge'}}:s)
+  const report=require('../reading').explain(readings,front(readings),wrong,require('../catalog'))
+  assert.match(text(report,3),/记录不完整/)
+  assert.doesNotMatch(text(report,3),/第 7 步|本步采用/)
+})

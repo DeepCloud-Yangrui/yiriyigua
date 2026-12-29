@@ -14,6 +14,7 @@ const FolkRuleVersions=(()=>{
   register('fusion-1','fusion-1','none',true)
   register('fusion-1.1','choice-1','first',true)
   register('fusion-1.2','need-1','need',true,'conditions-1')
+  register('fusion-2.0','verdict-1','verdict',true,'conditions-1')
 
   const fusionVersions=Object.freeze([...packs.keys()].filter(isFusion))
   function isFusion(version) { return packs.get(version)?.isFusion===true }
@@ -34,6 +35,14 @@ const FolkRuleVersions=(()=>{
         const need=node?require('./climate-need'):FolkClimateNeed
         if (rules.revision!==pack.conditionRevision || need.revision!==pack.conditionRevision ||
           typeof rules.ruleFor!=='function' || typeof need.assessClimate!=='function') return false
+      }
+      if (version==='fusion-2.0') {
+        const resolver=node?require('./bazi-verdict'):FolkBaziVerdict
+        const bazi=node?require('./bazi'):FolkBazi
+        const time=node?require('./bazi-time'):FolkBaziTime
+        if (resolver.revision!==pack.revision || typeof resolver.resolveBazi!=='function' ||
+            typeof bazi.structureEvidence!=='function' || typeof bazi.bridgeEvidence!=='function' ||
+            typeof time.timeResponse!=='function') return false
       }
       return choice.supports(pack) && typeof choice.climatePreference==='function' && typeof choice.refineTopGroup==='function'
     } catch { return false }

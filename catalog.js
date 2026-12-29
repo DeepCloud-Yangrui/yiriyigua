@@ -220,6 +220,17 @@ const FolkCatalog = (() => {
   software('climate-need','原局是否待补','fusion-1.2','climate-need.js#assessClimate',
     '共同条件逐干核实。要求已有或明确待补，且全部得到扶抑支持。多个待补五行必须同在原组。',['climate-need','fusion-1.2'])
 
+  software('fusion-2.0','融合版 2.0 · 八字统一裁决','fusion-2.0','rule-versions.js#getRulePack',
+    '扶抑决定对外方向。内部最多保留一组优先五行，每步仅在四列完全相同的最高组判断一次。')
+  software('bazi-verdict','八字一次判断','fusion-2.0','bazi-verdict.js#resolveBazi',
+    '内部保留分歧，格局与岁运只能限制优先。调候已满足且条件完整时才核对通关。',['bazi-verdict','fusion-2.0'])
+  software('bazi-structure','共同条件的根气限制','fusion-2.0','bazi.js#structureEvidence',
+    '只看必要项实际依赖的月支唯一根。已成立的冲刑害破影响该根且没有独立支持时，暂停整组优先。',['bazi-structure','fusion-2.0'])
+  software('bazi-bridge','明干之间的通关路径','fusion-2.0','bazi.js#bridgeEvidence',
+    '由相克的明干取相生中介。已有中介不再优先，缺项须唯一且扶抑支持。',['bazi-bridge','fusion-2.0'])
+  software('bazi-response','同干响应与暂停','fusion-2.0','bazi-time.js#timeResponse',
+    '流月与可定位的大运或流年同现待补天干时暂停优先。流日保留原列，流时仅解读。',['bazi-response','fusion-2.0'])
+
   for (const entries of byRule.values()) Object.freeze(entries)
   const all=Object.freeze([...byId.values()])
   const count=review=>all.filter(entry=>entry.review===review).length

@@ -126,6 +126,61 @@ const FolkBaziTime = (() => {
     }
     return {status:warnings.length?'部分可用':'完整',warnings,facts:{yun,layers},findings:layers.flatMap(layerFindings)}
   }
-  return {readTimeline}
+  // 大运、流年、流月只核对尚缺的原用天干。流日与流时保留解释，不再参与取序。
+  function timeResponse(verdictInputs,layers) {
+    const {pending=[],observed=pending,yun}=verdictInputs??{}
+    const sourceIds=['bazi-response']
+    const entries=Array.isArray(layers)?layers:[]
+    const rows=[]
+    for (const [i,key] of keys.entries()) {
+      const index=i+4
+      const matches=entries.filter(l=>l?.key===key)
+      if (matches.length!==1 || matches[0].index!==index) continue
+      const layer=matches[0], path='bazi.facts.layers.'+entries.indexOf(layer)
+      const factIds=[path]
+      const precise=key!=='yun' || (yun?.precision==='分钟' && yun.current?.pillar===layer.pillar)
+      if (key==='yun' && yun) factIds.push('bazi.facts.yun')
+      const usable=precise && cycle.includes(layer.pillar) && layer.stem===layer.pillar[0]
+      const relations=[], seen=new Set()
+      if (usable) for (const [j,r] of (layer.relations??[]).entries()) {
+        if (!Array.isArray(r.indices) || Math.max(...r.indices)!==index || seen.has(r.id)) continue
+        seen.add(r.id)
+        relations.push({id:r.id,type:r.type,label:r.label,status:r.status,indices:[...r.indices],
+          sourceIds,factIds:[path+'.relations.'+j]})
+      }
+      rows.push({key,index,label:positions[index],pillar:usable?layer.pillar:null,
+        stem:usable?layer.stem:null,tenGod:usable?layer.tenGod??null:null,
+        relations,adopted:false,reason:'',sourceIds,factIds})
+    }
+
+    const stemAt=key=>rows.find(l=>l.key===key)?.stem
+    const month=stemAt('month')
+    // 两层长期依据若同干，保留两处事实，只采用流年与流月这一次组合。
+    const partner=month && (stemAt('year')===month?'year':stemAt('yun')===month?'yun':null)
+    const paused=Boolean(partner && pending.includes(month))
+    for (const row of rows) {
+      row.adopted=paused && (row.key==='month' || row.key===partner)
+      if (!row.stem) row.reason=row.key==='yun'?'尚未起运或交运时刻未核实，不采用大运。':'本层资料不足。'
+      else if (row.key==='day') row.reason='流日沿用原第四列，不另作响应。'
+      else if (row.key==='hour') {
+        // 流时对照逐干需求，即使整组受限也保留说明。它不能启动或解除暂停。
+        const matches=observed.includes(row.stem)
+        const detail=observed.length?'流时'+row.stem+'与待补'+(matches?row.stem:observed.join('、'))+
+          (matches?'同干。':'不同干。'):'原局暂无已核实的待补天干。'
+        row.reason=detail+'流时只作解读，不参与取序。'
+      }
+      else if (row.adopted) row.reason=row.label+'明干'+month+'与待补原用相同，参与本次响应。'
+      else if (paused && row.stem===month) row.reason='与已采用的长期依据同干，不重复暂停。'
+      else if (!pending.includes(row.stem)) row.reason='本层明干不在待补原用中。'
+      else row.reason='未同时得到流月与大运或流年的同干响应。'
+    }
+    const reason=paused?'流月与'+(partner==='yun'?'大运':'流年')+'同见'+month+'，当期已有同干响应，暂停整组优先。':
+      !rows.length?'没有可用的个人岁运资料。':!pending.length?'没有待核对的原用天干。':
+      !month?'流月缺失，不暂停优先。':'未同时满足流月与大运或流年同干，不暂停优先。'
+    return {paused,responded:paused?[month]:[],layers:rows,reason,sourceIds,
+      factIds:rows.flatMap(l=>l.factIds)}
+  }
+
+  return {readTimeline,timeResponse}
 })()
 if (typeof module !== 'undefined') module.exports = FolkBaziTime

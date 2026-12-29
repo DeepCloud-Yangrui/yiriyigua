@@ -9,6 +9,8 @@ const FolkClimateChoice = (() => {
   function supports(pack) {
     if (pack?.climateRevision!=='qtbj-2294674' || pack.isFusion!==true) return false
     if (pack.version===version) return pack.revision===revision && pack.strategy==='first'
+    if (pack.version==='fusion-2.0') return pack.revision==='verdict-1' && pack.strategy==='verdict' &&
+      pack.conditionRevision==='conditions-1'
     return pack.version==='fusion-1.2' && pack.revision==='need-1' && pack.strategy==='need' &&
       pack.conditionRevision==='conditions-1'
   }
@@ -100,6 +102,16 @@ const FolkClimateChoice = (() => {
   function climatePreference(readings,pack) {
     if (!pack || pack!==choicePack(pack.version) || (readings?.ctx && readings.ctx.version!==pack.version))
       throw Error('调候规则版本与上下文不一致')
+    if (pack.strategy==='verdict') {
+      // 裁决只在核盘时做一次。某一步无法入组也不能另换一条优先路径。
+      const v=readings.baziVerdict
+      if (v?.revision!==pack.revision || readings.climateNeed?.revision!==pack.conditionRevision)
+        throw Error('八字裁决或调候需求修订不一致')
+      const {preferredElements,prioritySource,disagreements,reasonCode,reason,factIds,sourceIds}=v
+      return {version:pack.version,revision:v.revision,ruleId:'bazi-verdict',
+        stems:readings.climateNeed.required.join(''),preferredElements,prioritySource,disagreements,
+        reasonCode,reason,factIds,sourceIds}
+    }
     return preferenceFor(readings,pack)
   }
 
@@ -111,7 +123,8 @@ const FolkClimateChoice = (() => {
     const {preferredElements,factIds,sourceIds}=preference
     const originalGroup=topRows.map(row=>row.value)
     const result=(reasonCode,reason,finalGroup=originalGroup)=>({
-      revision:pack.revision,ruleId:'climate-refine',originalGroup,finalGroup,preferredElements:[...preferredElements],
+      ...(pack.strategy==='verdict'?{prioritySource:preference.prioritySource}:{}),
+      revision:pack.revision,ruleId:pack.strategy==='verdict'?'bazi-verdict':'climate-refine',originalGroup,finalGroup,preferredElements:[...preferredElements],
       changed:finalGroup.length!==originalGroup.length,reasonCode,reason,
       factIds:[...factIds],sourceIds:[...sourceIds]
     })
@@ -131,7 +144,8 @@ const FolkClimateChoice = (() => {
     const selected=topRows.filter(r=>preferredElements.includes(r.element)).map(r=>r.value)
     if (!selected.length) return result('absent','调候优先五行不在原组，保留原组。')
     if (selected.length===topRows.length) return result('all','调候优先覆盖整组，保留原组。')
-    return result('refined','原四列并列，三术无冲突且扶抑均支持，按'+(pack.strategy==='first'?'调候首用':'调候待补')+'优先取'+preferredElements.join('、')+'。',selected)
+    const basis=pack.strategy==='first'?'调候首用':preference.prioritySource==='bridge'?'通关':'调候待补'
+    return result('refined','原四列并列，三术无冲突且扶抑均支持，按'+basis+'优先取'+preferredElements.join('、')+'。',selected)
   }
   return {supports,climatePreference,refineTopGroup}
 })()

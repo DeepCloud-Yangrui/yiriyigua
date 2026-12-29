@@ -71,6 +71,7 @@ const FolkBaziView=(()=>{
       <p>日主 ${n.dayStem}${n.dayElement}　月令 ${n.monthBranch}${n.monthElement} · ${ctx.mode==='clock'?'北京时间':'真太阳时'}</p>
       <small>测算　${ctx.date} ${ctx.time} 北京时间 · ${FolkContext.isFusion(ctx.version)?'融合版采用扶抑，流日可细分同序候选':'本页判断仅作解读'}</small>
       ${readings.climatePreference?FolkReaderView.climateNote(readings):''}
+      ${readings.baziVerdict?'<small>各流派的意见可分别核对。格局和岁运只能限制优先，不能改变扶抑方向。</small>':''}
       <div class="read-tabs" role="group" aria-label="八字解读">
        <button data-bazi="natal" aria-pressed="true">命局</button><button data-bazi="schools" aria-pressed="false">旺衰与喜忌</button><button data-bazi="time" aria-pressed="false">大运与流日</button>
       </div><div id="bzPanel">${pillars(n)}</div></section>`)

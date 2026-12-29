@@ -75,6 +75,11 @@ const FolkFusionInput = (() => {
           revision:pack.conditionRevision,status:'未定',reason:'未取得本命或相应条目，保留原组。',
           items:[],pending:[],required:[],preferredElements:[],factIds:[],sourceIds:[],conditions:[]}
       }
+      if (pack.strategy==='verdict') {
+        const {resolveBazi}=node?require('./bazi-verdict'):FolkBaziVerdict
+        const f=facts(readings,'bazi')??{}
+        readings.baziVerdict=resolveBazi(f,readings.climateNeed,f.layers??[],pack)
+      }
       readings.climatePreference=choice.climatePreference(readings,pack)
     }
     return readings
@@ -127,7 +132,15 @@ const FolkFusionInput = (() => {
     return s.unknown?.includes(e)?'无法判断':'中性'
   }
 
-  function baziFor(f,e) {
+  function baziFor(f,e,verdict) {
+    if (verdict) {
+      // 2.0 的依据、分歧与限制留在独立诊断中，候选只读一次最终方向。
+      const direction=verdict.directions[e]??'无法判断'
+      const refs=['baziVerdict.directions.'+e,...verdict.factIds]
+      const row=finding('bazi','verdict','本命',e,'扶抑'+direction,direction,
+        '本命扶抑对'+e+'的意见为'+direction+'。'+(f?.schools?.balance?.reason??'本命资料不足。'),refs)
+      return [{...row,ruleId:'bazi-verdict',sourceId:'bazi-verdict',sourceIds:['bazi-verdict','bazi.balance']}]
+    }
     const s=activeSchool(f)
     if (!s) return [unknown('bazi',e,'八字缺少已启用的本命喜忌，无法判断。')]
     const rows=[]
@@ -185,8 +198,16 @@ const FolkFusionInput = (() => {
     if (!['front','back'].includes(zone)) throw Error('分区无效')
     if (!Number.isInteger(stage) || stage<1 || stage>7 || (stage<=5)!==(zone==='front'))
       throw Error('步号与分区不符')
+    let verdict
+    if (readings.ctx?.version==='fusion-2.0') {
+      const registry=node?require('./rule-versions'):FolkRuleVersions
+      const pack=registry.getRulePack(readings.ctx.version)
+      verdict=readings.baziVerdict
+      if (verdict?.version!==pack.version || verdict.revision!==pack.revision ||
+          !Object.hasOwn(verdict.directions??{},element)) throw Error('八字裁决缺失或版本不符，请重新核盘')
+    }
     return [meihuaFor(facts(readings,'meihua')?.gua,zone,stage,element),
-      ...baziFor(facts(readings,'bazi'),element),...ziweiFor(facts(readings,'ziwei'),element)]
+      ...baziFor(facts(readings,'bazi'),element,verdict),...ziweiFor(facts(readings,'ziwei'),element)]
   }
 
   function crossLinks(readings) {

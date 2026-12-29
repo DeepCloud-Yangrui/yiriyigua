@@ -6,6 +6,8 @@ const assert=require('node:assert/strict')
 const url=pathToFileURL(join(__dirname,'../index.html')).href
 const version='fusion-1.1'
 const option='#ruleVersion option[value="'+version+'"]'
+const verdictVersion='fusion-2.0'
+const verdictOption='#ruleVersion option[value="'+verdictVersion+'"]'
 const needVersion='fusion-1.2'
 const needOption='#ruleVersion option[value="'+needVersion+'"]'
 const pad=v=>String(v).padStart(2,'0')
@@ -24,7 +26,7 @@ async function session(browser,width,missing,check){
   p.on('console',e=>{if(e.type()==='error') errors.push(e.text())})
   p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())})
   if(missing){
-    const revision={revision:'choice-1',needRevision:'need-1',conditionRevision:'conditions-1'}[missing]
+    const revision={revision:'choice-1',needRevision:'need-1',conditionRevision:'conditions-1',verdictRevision:'verdict-1'}[missing]
     const file=revision?'rule-versions':missing
     const body=revision?
       require('node:fs').readFileSync(join(__dirname,'../rule-versions.js'),'utf8').replace("'"+revision+"'","'unknown'"):
@@ -44,6 +46,7 @@ async function session(browser,width,missing,check){
   assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
   assert.equal(await p.locator(option).count(),1)
   assert.equal(await p.locator(needOption).count(),1)
+  assert.equal(await p.locator(verdictOption).count(),1)
   await check(p)
   await noOverflow(p)
   assert.equal(await p.evaluate(()=>localStorage.length),0)
@@ -300,6 +303,94 @@ async function checkNeed(p){
   await noOverflow(p)
 }
 
+async function checkVerdict(p){
+  const close=()=>p.keyboard.press('Escape')
+  const enter=selector=>p.locator(selector).press('Enter')
+  const read=selector=>p.locator(selector).textContent()
+  const select=value=>p.selectOption('#ruleVersion',value)
+  const update=async(day,time)=>{
+    await p.fill('#birth',day)
+    await p.fill('#clock',time)
+    assert.equal(await p.locator('.bazi-verdict,.ball').count(),0)
+    await enter('#profile [type=submit]')
+    assert.equal(await p.inputValue('#ruleVersion'),verdictVersion)
+  }
+  await select(verdictVersion)
+  await update('2000-06-07','12:00')
+  const original=await read('#content .bazi-verdict')
+  assert.match(original,/格局.*通关.*火→土→金.*岁运.*优先来源.*通关.*土/s)
+  assert.doesNotMatch(original,/本步采用|细分前|undefined|NaN|\[object Object\]/)
+  for(const [button,panel] of [['#readBazi','#bzReading'],['#readFusion','#fxReading']]){
+    await enter(button)
+    await enter(panel+' .bazi-verdict > summary')
+    await enter(panel+' .bazi-verdict details > summary')
+    assert.match(await read(panel+' .verdict-record:first-of-type'),/本命.*扶抑方向/s)
+    assert.equal(await read(panel+' .bazi-verdict'),original)
+    await noOverflow(p)
+    await close()
+  }
+  await enter('#generate')
+  assert.match(await read('#reportPanel'),/第 6 步采用通关细分.*取值不变/)
+  await enter('.ball[aria-label="后区 10"]')
+  const trace=await read('#trace .refinement')
+  assert.match(trace,/本步采用通关细分.*04 05 09 10.*05 10.*取值不变/s)
+  assert.equal(await read('#trace .bazi-verdict'),original)
+  await enter('#allSteps')
+  assert.match(await read('#dialogBody'),/七步复算一致/)
+  assert.equal(await p.locator('#dialogBody .record .bazi-verdict').count(),7)
+  assert.equal(await p.locator('#dialogBody .record .refinement').nth(5).textContent(),trace)
+  await noOverflow(p)
+  await close()
+  await enter('#readReport')
+  assert.match(await read('#localReading'),/第 6 步.*本步采用通关细分/)
+  const differences=p.locator('.reading-part').nth(2)
+  await differences.locator('summary').press('Enter')
+  await differences.locator('[data-source="bazi-verdict"]').press('Enter')
+  assert.match(await read('#sourceDetail'),/软件约定/)
+  await noOverflow(p)
+  await close()
+  await enter('#return')
+  await select(needVersion)
+  assert.equal(await p.locator('.bazi-verdict').count(),0)
+  await enter('#generate')
+  assert.match(await read('#reportPanel'),/七步均未采用待补细分/)
+  await enter('#readReport')
+  assert.doesNotMatch(await read('#localReading'),/优先来源|通关细分|当期响应/)
+  await close()
+  await enter('#return')
+  await select(verdictVersion)
+  await update('1999-02-09','04:00')
+  await enter('#generate')
+  assert.match(await read('#reportPanel'),/第 3、5、7 步采用调候细分/)
+  await p.fill('#targetDate','2020-04-15')
+  assert.equal(await p.locator('.ball').count(),0)
+  assert.match(await read('#content .climate-need'),/满足程度.*待补/)
+  assert.match(await read('#content .bazi-verdict'),/流年.*庚子.*流月.*庚辰.*优先来源.*无/s)
+  await enter('#generate')
+  assert.match(await read('#trace'),/暂停/)
+  await enter('#allSteps')
+  assert.equal(await p.locator('#dialogBody .refinement').filter({hasText:'本步未采用'}).count(),7)
+  await close()
+  await p.fill('#targetDate','2025-11-01')
+  await update('2000-08-16','04:00')
+  await p.fill('#readingTime','12:59')
+  assert.match(await read('#content .bazi-verdict'),/流时.*庚午/)
+  await p.fill('#readingTime','13:00')
+  assert.match(await read('#content .bazi-verdict'),/流时.*辛未/)
+  assert.doesNotMatch(await read('#content .bazi-verdict'),/流时.*庚午/)
+  await p.selectOption('#castingMode','numbers')
+  await p.fill('#reportUpper','8')
+  await p.fill('#reportLower','16')
+  assert.equal(await p.inputValue('#ruleVersion'),verdictVersion)
+  await enter('#generate')
+  await enter('#allSteps')
+  assert.match(await read('#dialogBody'),/七步复算一致/)
+  await close()
+  await enter('#return')
+  await select('fusion-1')
+  assert.equal(await p.locator('.bazi-verdict,.climate-need,.refinement').count(),0)
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',headless:true})
   try{
@@ -308,10 +399,24 @@ async function run(){
       console.log('Offline 1.1, all seven steps, version switching and cleanup passed',width)
       await session(browser,width,null,checkNeed)
       console.log('Offline 1.2, stem evidence, substitution and rollback passed',width)
+      await session(browser,width,null,checkVerdict)
+      console.log('Offline 2.0, bridge, climate and suspension passed',width)
+    }
+    for(const missing of ['bazi-verdict','verdictRevision']){
+      await session(browser,390,missing,async p=>{
+        assert.ok(await p.locator(verdictOption).evaluate(el=>el.disabled))
+        await p.selectOption('#ruleVersion',needVersion)
+        await p.click('#generate')
+        assert.deepEqual(await p.locator('.ball').allTextContents(),oldD)
+        await p.click('#allSteps')
+        assert.match(await p.textContent('#dialogBody'),/七步复算一致/)
+      })
+      console.log('Missing '+missing+' handled')
     }
     for(const missing of ['climate-need','climate-rules','needRevision','conditionRevision']){
       await session(browser,390,missing,async p=>{
         assert.ok(await p.locator(needOption).evaluate(el=>el.disabled))
+        assert.equal(await p.locator(verdictOption).evaluate(el=>el.disabled),missing.startsWith('climate-'))
         assert.match(await p.textContent('#content'),/1\.2.*不可用/)
         await p.selectOption('#ruleVersion',version)
         await p.click('#generate')
@@ -324,6 +429,9 @@ async function run(){
     for(const missing of ['rule-versions','climate-choice','revision','climate']){
       await session(browser,390,missing,async p=>{
         if(missing==='climate'){
+          await p.selectOption('#ruleVersion',verdictVersion)
+          assert.match(await p.textContent('#content .climate-need'),/满足程度.*未定/)
+          assert.match(await p.textContent('#content .bazi-verdict'),/优先来源.*无/)
           await p.selectOption('#ruleVersion',needVersion)
           assert.match(await p.textContent('#content .climate-need'),/满足程度.*未定/)
           await p.click('#generate')
@@ -340,6 +448,7 @@ async function run(){
           assert.ok(await p.locator(option).evaluate(el=>el.disabled))
           assert.match(await p.textContent('#content'),/1\.1.*不可用/)
           assert.equal(await p.locator(needOption).evaluate(el=>el.disabled),missing!=='revision')
+          assert.equal(await p.locator(verdictOption).evaluate(el=>el.disabled),missing!=='revision')
           await p.press('#ruleVersion','ArrowDown')
           assert.equal(await p.inputValue('#ruleVersion'),missing==='revision'?needVersion:'core-2.1')
           await p.selectOption('#ruleVersion','fusion-1')
