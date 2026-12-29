@@ -76,15 +76,21 @@ const FolkReaderView=(()=>{
   function climateNote(readings,stepReason) {
     const lines=FolkReading.climateNote(readings).filter(line=>line!==stepReason)
     if(!lines.length) return ''
-    return '<aside class="climate-note">'+lines.map(line=>'<p>'+escape(line)+'</p>').join('')+'</aside>'
+    const paragraphs=rows=>rows.map(line=>'<p>'+escape(line)+'</p>').join('')
+    const need=FolkReading.needLines(readings)
+    const evidence=need.length?`<details class="climate-need">
+      <summary>调候条件 · ${escape(readings.climateNeed.status)}　查看逐干依据</summary>
+      ${paragraphs(need)}</details>`:''
+    return '<aside class="climate-note">'+paragraphs(lines)+evidence+'</aside>'
   }
 
   function refinementSummary(steps) {
     const changed=steps.filter(s=>s.refinement.changed)
-    if (!changed.length) return '七步均未采用首用细分。点号码可查看原因。'
+    const method=steps[0].version==='fusion-1.2'?'待补细分':'首用细分'
+    if (!changed.length) return '七步均未采用'+method+'。点号码可查看原因。'
     const ordinals=rows=>'第 '+rows.map(s=>s.ordinal).join('、')+' 步'
     const same=changed.filter(s=>!s.refinement.valueChanged)
-    return ordinals(changed)+'采用首用细分。'+(same.length?
+    return ordinals(changed)+'采用'+method+'。'+(same.length?
       ordinals(same)+'的组已缩小，取值不变。':'这些步骤与各自原组相比，取值均有变化。')
   }
 

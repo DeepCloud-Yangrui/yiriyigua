@@ -6,6 +6,8 @@ const assert=require('node:assert/strict')
 const url=pathToFileURL(join(__dirname,'../index.html')).href
 const version='fusion-1.1'
 const option='#ruleVersion option[value="'+version+'"]'
+const needVersion='fusion-1.2'
+const needOption='#ruleVersion option[value="'+needVersion+'"]'
 const pad=v=>String(v).padStart(2,'0')
 const oldD=['14','19','24','29','31','01','09']
 const newD=['04','19','29','31','34','04','09']
@@ -22,9 +24,10 @@ async function session(browser,width,missing,check){
   p.on('console',e=>{if(e.type()==='error') errors.push(e.text())})
   p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())})
   if(missing){
-    const file=missing==='revision'?'rule-versions':missing
-    const body=missing==='revision'?
-      require('node:fs').readFileSync(join(__dirname,'../rule-versions.js'),'utf8').replace("'choice-1'","'unknown'"):
+    const revision={revision:'choice-1',needRevision:'need-1',conditionRevision:'conditions-1'}[missing]
+    const file=revision?'rule-versions':missing
+    const body=revision?
+      require('node:fs').readFileSync(join(__dirname,'../rule-versions.js'),'utf8').replace("'"+revision+"'","'unknown'"):
       '/* missing */'
     await p.route('**/'+file+'.js',r=>r.fulfill({contentType:'application/javascript',body}))
   }
@@ -40,6 +43,7 @@ async function session(browser,width,missing,check){
   await p.click('#profile [type=submit]')
   assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
   assert.equal(await p.locator(option).count(),1)
+  assert.equal(await p.locator(needOption).count(),1)
   await check(p)
   await noOverflow(p)
   assert.equal(await p.evaluate(()=>localStorage.length),0)
@@ -216,16 +220,115 @@ async function upgrade(p){
   assert.equal(await p.inputValue('#reportUpper'),'')
 }
 
+async function checkNeed(p){
+  const balls=p.locator('.ball')
+  const close=()=>p.keyboard.press('Escape')
+  const enter=selector=>p.locator(selector).press('Enter')
+  const read=selector=>p.locator(selector).textContent()
+  const select=value=>p.selectOption('#ruleVersion',value)
+  await select(needVersion)
+  const original=await read('#content .climate-need')
+  assert.match(original,/辛.*未透.*未藏.*替代.*庚.*年干庚.*巳.*中气/s)
+  assert.match(original,/满足程度.*已有/)
+  for(const [button,panel] of [['#readBazi','#bzReading'],['#readFusion','#fxReading']]){
+    await enter(button)
+    await enter(panel+' .climate-need summary')
+    assert.equal(await read(panel+' .climate-need'),original)
+    assert.doesNotMatch(await read(panel),/本步采用|最终位置|undefined|NaN/)
+    await noOverflow(p)
+    await close()
+  }
+  await enter('#readBazi')
+  await enter('[data-bazi=schools]')
+  await enter('[data-school=seasonal]')
+  assert.match(await read('#bzMethod'),/原局.*已有/)
+  await close()
+  await enter('#readReport')
+  const differences=p.locator('.reading-part').nth(2)
+  await differences.locator('summary').press('Enter')
+  assert.match(await differences.textContent(),/替代.*庚.*年干庚/)
+  await differences.locator('[data-source="qtbj.癸寅"]').press('Enter')
+  assert.match(await read('#sourceDetail'),/癸水/)
+  await noOverflow(p)
+  await close()
+  await enter('#generate')
+  assert.deepEqual(await balls.allTextContents(),oldD)
+  assert.match(await read('#reportPanel'),/七步均未采用/)
+  await enter('.ball[aria-label="后区 01"]')
+  assert.equal(await read('#trace .climate-need'),original)
+  assert.match(await read('#trace .refinement'),/本步未采用.*取 01/s)
+  await enter('#allSteps')
+  assert.match(await read('#dialogBody'),/七步复算一致/)
+  assert.equal(await p.locator('#dialogBody .record .climate-need').count(),7)
+  assert.equal(await p.locator('#dialogBody .record .refinement').filter({hasText:'本步未采用'}).count(),7)
+  await noOverflow(p)
+  await close()
+  await enter('#return')
+  await select(version)
+  await enter('#generate')
+  assert.deepEqual(await balls.allTextContents(),newD)
+  assert.equal(await p.locator('.climate-need').count(),0)
+  await enter('#return')
+  await select(needVersion)
+  await p.fill('#targetDate','2025-11-25')
+  await p.fill('#readingTime','22:15')
+  assert.equal(await read('#content .climate-need'),original)
+  await p.selectOption('#castingMode','numbers')
+  await p.fill('#reportUpper','8')
+  await p.fill('#reportLower','16')
+  assert.equal(await p.inputValue('#ruleVersion'),needVersion)
+  await enter('#generate')
+  assert.equal(await read('#trace .climate-need'),original)
+  await p.selectOption('#castingMode','time')
+  await p.click('#resetTime')
+  await p.fill('#targetDate','2025-11-01')
+  await p.fill('#birth','2000-11-14')
+  await p.fill('#clock','04:00')
+  assert.equal(await p.locator('.climate-need,.ball').count(),0)
+  await enter('#profile [type=submit]')
+  assert.match(await read('#content .climate-need'),/满足程度.*未定/)
+  assert.doesNotMatch(await read('#content .climate-need'),/年干庚.*巳.*中气/)
+  await p.fill('#birth','1999-02-09')
+  await enter('#profile [type=submit]')
+  assert.match(await read('#content .climate-need'),/条文要求.*庚.*满足程度.*待补/s)
+  await enter('#generate')
+  assert.deepEqual(await balls.allTextContents(),newD)
+  assert.match(await read('#reportPanel'),/第 3、5、7 步.*待补/)
+  await enter('#allSteps')
+  assert.match(await read('#dialogBody'),/七步复算一致/)
+  assert.equal(await p.locator('#dialogBody .refinement').filter({hasText:'本步采用'}).count(),3)
+  await noOverflow(p)
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',headless:true})
   try{
     for(const width of [1366,390]){
       await session(browser,width,null,upgrade)
       console.log('Offline 1.1, all seven steps, version switching and cleanup passed',width)
+      await session(browser,width,null,checkNeed)
+      console.log('Offline 1.2, stem evidence, substitution and rollback passed',width)
+    }
+    for(const missing of ['climate-need','climate-rules','needRevision','conditionRevision']){
+      await session(browser,390,missing,async p=>{
+        assert.ok(await p.locator(needOption).evaluate(el=>el.disabled))
+        assert.match(await p.textContent('#content'),/1\.2.*不可用/)
+        await p.selectOption('#ruleVersion',version)
+        await p.click('#generate')
+        assert.deepEqual(await p.locator('.ball').allTextContents(),newD)
+        await p.click('#allSteps')
+        assert.match(await p.textContent('#dialogBody'),/七步复算一致/)
+      })
+      console.log('Missing '+missing+' handled')
     }
     for(const missing of ['rule-versions','climate-choice','revision','climate']){
       await session(browser,390,missing,async p=>{
         if(missing==='climate'){
+          await p.selectOption('#ruleVersion',needVersion)
+          assert.match(await p.textContent('#content .climate-need'),/满足程度.*未定/)
+          await p.click('#generate')
+          assert.deepEqual(await p.locator('.ball').allTextContents(),oldD)
+          await p.click('#return')
           await p.selectOption('#ruleVersion',version)
           await p.click('#generate')
           await p.click('#allSteps')
@@ -236,8 +339,9 @@ async function run(){
           // isDisabled() 对 option 可能只报告父 select 的状态。核对原生属性及实际键盘选择。
           assert.ok(await p.locator(option).evaluate(el=>el.disabled))
           assert.match(await p.textContent('#content'),/1\.1.*不可用/)
+          assert.equal(await p.locator(needOption).evaluate(el=>el.disabled),missing!=='revision')
           await p.press('#ruleVersion','ArrowDown')
-          assert.equal(await p.inputValue('#ruleVersion'),'core-2.1')
+          assert.equal(await p.inputValue('#ruleVersion'),missing==='revision'?needVersion:'core-2.1')
           await p.selectOption('#ruleVersion','fusion-1')
           await p.click('#generate')
         }

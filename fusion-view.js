@@ -54,6 +54,7 @@ const FolkFusionView=(()=>{
       <small>点任意格查看依据。主术先解释，同一术最多给一个方向。缺项不作中性。</small>
       <p id="fxStatus" class="warn">${state(r)}</p>
       ${r.climatePreference?FolkReaderView.climateNote(r):''}
+      ${r.climateNeed?'<small>八字列只显示扶抑方向。原局有待补的天干时，仍须核对全组是否同序。</small>':''}
       ${r.warnings.length?`<details><summary>资料范围与缺项（${r.warnings.length}）</summary>${r.warnings.map(w=>`<p>${w}</p>`).join('')}</details>`:''}
       <label class="fx-choice">参照<select id="fxStage" autocomplete="off">
         <option value="1">前区 · 1–5 步</option><option value="6">后区 · 第 6 步</option><option value="7">后区 · 第 7 步</option>

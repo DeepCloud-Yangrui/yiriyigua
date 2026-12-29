@@ -21,7 +21,7 @@ const FolkReplay = (() => {
       let reason=key<0?'四项同序，按数值升序':columns[key]+'优先'
       if (refinement?.changed && refinement.finalGroup.includes(first.value) &&
           refinement.originalGroup.includes(other.value) && !refinement.finalGroup.includes(other.value))
-        reason='四项同序，按调候首用优先'
+        reason=previous.version==='fusion-1.1'?'四项同序，按调候首用优先':'四项同序，按调候待补优先'
       else if (key<0 && previous.refinement?.changed)
         reason='上轮调候细分不再适用，恢复本步原序'
       return '与上轮剩余顺序相比，第 '+(i+1)+' 位先变化。'+first.value+' 排到 '+other.value+' 前，'+reason+'。'
@@ -66,7 +66,7 @@ const FolkReplay = (() => {
       if (!c.eligible) return '三术资料不足，本步不可选。'
       const key=difference(c,first)
       if (key<0 && refinement?.changed && !group.includes(c.value))
-        return '与取出项原四列并列，本步调候首用优先取'+refinement.preferredElements.join('、')+'，本项留在本区。'
+        return '与取出项原四列并列，本步'+(version==='fusion-1.1'?'调候首用':'调候待补')+'优先取'+refinement.preferredElements.join('、')+'，本项留在本区。'
       return key<0?'与取出项同序，本次落在第 '+index+' 位。':columns[key]+'排在本步同序组之后。'
     }
     return {
@@ -110,7 +110,7 @@ const FolkReplay = (() => {
     }
     const sorted=rows=>values(rows).sort((a,b)=>a-b)
     return {version,policy,gua,readings,steps,front:sorted(steps.slice(0,5)),back:sorted(steps.slice(5)),
-      method:{version,title:version===legacy?'融合版':'融合版 1.1',body:'前区参照原体',use:'后区依次参照原用、变后动卦',
+      method:{version,title:version===legacy?'融合版':'融合版 '+version.slice(7),body:'前区参照原体',use:'后区依次参照原用、变后动卦',
         mapping:'号码尾数五行参与排序，1/6 水、2/7 火、3/8 木、4/9 金、5/0 土'}}
   }
 

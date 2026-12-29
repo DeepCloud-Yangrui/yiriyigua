@@ -110,7 +110,7 @@ const FolkCatalog = (() => {
     '按柱位查五合、六合、三合、三会及冲刑害破，合会只记合而未化。三合缺一而有旺支记半合，自刑须不同柱，共用柱位的相反关系并列。')
   software('bazi.balance','令、地、势与本命扶抑',school,'bazi.js#strengthOf',
     '月支本气、其余三支根气、日干外三干各判断一次。偏弱喜生扶，偏旺喜泄耗克，平分或特殊格局待核。与修正版计分分开。',
-    ['bazi.strength','bazi.balance','fusion-bazi','climate-choice','climate-refine'])
+    ['bazi.strength','bazi.balance','fusion-bazi','climate-choice','climate-refine','climate-need'])
   software('bazi.structure','格局候选',school,'bazi.js#patternOf',
     '由月令本气查透干、同干根和月支冲刑害破。条件不足时不定格，避免把候选当成喜忌。')
   software('bazi.bridge','明干通关路径',school,'bazi.js#bridgesOf',
@@ -128,7 +128,7 @@ const FolkCatalog = (() => {
     add({id,title:'调候 · '+title,kind:'典籍依据',book:'《穷通宝鉴》',chapter,locator,
       usedAt:'bazi.js#climateOf',license:ancient,meaning:reason,
       version:'维基文库简体 · 修订 2294674'+(id==='qtbj.乙丑'?' · 月题参校古籍典藏《十二月乙木》':''),
-      quote:id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',ruleIds:['bazi.seasonal','fusion-bazi','climate-choice','climate-refine']})
+      quote:id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',ruleIds:['bazi.seasonal','fusion-bazi','climate-choice','climate-refine','climate-need']})
   }
   library('bazi.yun','起运与大运干支',lunar,'EightChar.getYun / getStartSolar / getDaYun',
     'bazi-time.js#yunAt','从原始北京时间按性别取起运法一。首运用库的起始时刻，大运干支按序读取。',['bazi.timeline'])
@@ -212,6 +212,13 @@ const FolkCatalog = (() => {
     '核对出生日干与月支，只取单一明确的首用天干。并用、分用和分歧保留解读。',['climate-choice','fusion-1.1'])
   software('climate-refine','最高同序组内细分','fusion-1.1','climate-choice.js#refineTopGroup',
     '最高组全体无冲突、扶抑都支持且有多个五行，才在同组内保留优先五行。空组和全组命中均保持原组。',['climate-refine','fusion-1.1'])
+
+  software('fusion-1.2','融合版 1.2 · 核对原局','fusion-1.2','rule-versions.js#getRulePack',
+    '依次核实月内分支、逐干透藏及替代，再检查扶抑。未定、已有、受制和部分具备均不额外优先。')
+  software('climate-conditions','调候分支','fusion-1.2','climate-rules.js#ruleFor',
+    '按日干、节令月支核对原段。命中条件才取相应干组，未核实的分支不猜测。',['climate-conditions','fusion-1.2'])
+  software('climate-need','原局是否待补','fusion-1.2','climate-need.js#assessClimate',
+    '共同条件逐干核实。要求已有或明确待补，且全部得到扶抑支持。多个待补五行必须同在原组。',['climate-need','fusion-1.2'])
 
   for (const entries of byRule.values()) Object.freeze(entries)
   const all=Object.freeze([...byId.values()])

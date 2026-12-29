@@ -37,6 +37,10 @@ function verifySteps(result,base,label) {
   assert.deepEqual(result.back,sorted(steps.slice(5)),label)
   assert.deepEqual(values(replay(readings.ctx,readings,steps).steps),values(steps),label)
   const pref=readings.climatePreference
+  for (const path of pref?.factIds??[])
+    assert.notEqual(path.split('.').reduce((o,k)=>o?.[k],readings),undefined,label+' '+path)
+  for (const id of pref?.sourceIds??[])
+    assert.ok(require('../catalog').lookupSource(id),label+' '+id)
   if (version==='fusion-1.1') assert.deepEqual(pref.preferredElements,reference(base.bazi.facts).preferred,label)
   const pools={front:buildPool('front'),back:buildPool('back')}
   for (const [i,s] of steps.entries()) {
@@ -57,7 +61,8 @@ function verifySteps(result,base,label) {
       const eligible=new Set(top.map(row=>row.element)).size>1 &&
         top.every(row=>!row.decision.conflicts.length && row.decision.directions.bazi==='支持')
       const kept=values(top.filter(row=>pref.preferredElements.includes(row.element)))
-      if (eligible && kept.length && kept.length<original.length) group=kept
+      const complete=pref.preferredElements.every(e=>top.some(row=>row.element===e))
+      if (eligible && complete && kept.length && kept.length<original.length) group=kept
       assert.deepEqual(f.originalOrder,values(ranked),at)
       assert.deepEqual(f.originalGroup,original,at)
       assert.deepEqual(f.finalGroup,group,at)
@@ -115,6 +120,14 @@ function report(t,version,rows) {
     组变:count('group'),同池取值变:count('direct'),跨版取值变:count('cross'),仅连带:count('carried'),
     首次差异盘数:active.filter(row=>row.first).length,分区集合变化盘数:active.filter(row=>row.zones.length).length}
   t.diagnostic(version+' '+JSON.stringify(summary))
+  if (version!=='fusion-1.1') {
+    const counts={}
+    for (const {status} of rows) {
+      assert.ok(['已有','受制','部分具备','待补','未定'].includes(status),version+' '+status)
+      counts[status]=(counts[status]??0)+1
+    }
+    t.diagnostic(version+' 120 盘原局需求 '+JSON.stringify(counts))
+  }
   // 按日干月支复核所有固定样本，不输出命盘、原始外应或报数。
   if (process.env.FOLK_COMPARISON==='1') for (const row of rows) t.diagnostic(version+' '+JSON.stringify(row))
   if (version==='fusion-1.1') {
@@ -153,7 +166,7 @@ test('120 盘各版从头推演，逐盘保留暂停原因、首次差异和前�
         const pause=r.bazi.facts.schools.balance.reason
         assert.match(pause,/相当/,key)
         assert.throws(()=>deriveFusion(next),/资料|不足|暂停/,key)
-        rows.push({key,pause})
+        rows.push({key,pause,status:r.climateNeed?.status})
       }
       continue
     }
@@ -165,7 +178,7 @@ test('120 盘各版从头推演，逐盘保留暂停原因、首次差异和前�
       verifySteps(current,base,key+' '+version)
       const diff=compare(previous,current)
       const reason=diff.first?current.steps[diff.first[0]-1].refinement.reasonCode:null
-      rows.push({key,kind:reference(facts).kind,...diff,reason})
+      rows.push({key,kind:reference(facts).kind,...diff,reason,status:current.readings.climateNeed?.status})
       previous=current
     }
   }

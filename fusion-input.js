@@ -66,6 +66,15 @@ const FolkFusionInput = (() => {
       const pack=registry.getRulePack(ctx.version)
       if (!registry.available(ctx.version)) throw Error('缺少本版执行模块，请切回可用版本')
       const choice=node?require('./climate-choice'):FolkClimateChoice
+      if (pack.conditionRevision) {
+        const rules=node?require('./climate-rules'):FolkClimateRules
+        const need=node?require('./climate-need'):FolkClimateNeed
+        const natal=readings.bazi?.facts?.natal
+        const rule=natal?rules.ruleFor(natal.dayStem,natal.monthBranch,pack.conditionRevision):null
+        readings.climateNeed=rule?need.assessClimate(natal,rule):{
+          revision:pack.conditionRevision,status:'未定',reason:'未取得本命或相应条目，保留原组。',
+          items:[],pending:[],required:[],preferredElements:[],factIds:[],sourceIds:[],conditions:[]}
+      }
       readings.climatePreference=choice.climatePreference(readings,pack)
     }
     return readings

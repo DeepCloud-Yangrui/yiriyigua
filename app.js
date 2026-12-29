@@ -84,6 +84,7 @@
     <p>历史示例固定用经典版。个人默认用融合版，核盘后可以在「模拟规则」中切回修正版或经典版。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
     <p>手动选「融合版 1.1」时，调候首用只在四项并列、全组扶抑支持且无冲突时细分不同五行。核盘只显示本命关系，生成后点号码查看该步原组与最终组。切回「融合版 · fusion-1」可用同样的输入重新推演。</p>
+    <p>选「融合版 1.2」时，展开「调候条件」可查原条、节令分段、每个天干透出或藏在何处，以及能否替代。只让核实为待补的五行进入并列组比较。已有、部分具备、受制或条件不明时保留原组。</p>
     <p>在「看依据与出处」中展开解释，点击所引条目核对来源。顶部「典籍与规则」支持按卦爻、关键词和规则编号检索。全部解读在本地生成，关闭模拟也可以查看。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
@@ -531,8 +532,11 @@
     const chosen=c.times[c.mode]
     const fusion=isFusion(version)
     const preview=!fusion && clock.time!=='12:00'
-    const upgrade=typeof FolkRuleVersions!=='undefined' && FolkRuleVersions.available('fusion-1.1') &&
-      typeof FolkReading!=='undefined' && typeof FolkReaderView!=='undefined'
+    const upgrade=(id,name)=>{
+      const ready=typeof FolkRuleVersions!=='undefined' && FolkRuleVersions.available(id) &&
+        typeof FolkReading!=='undefined' && typeof FolkReaderView!=='undefined'
+      return `<option value="${id}" ${ready?'':'disabled'}>${name}${ready?'':'（不可用）'}</option>`
+    }
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
     const near=chosen.near?`<p class="warn">接近${chosen.near.join('／')}时分界，请核对经度和生时。</p>`:''
@@ -560,7 +564,8 @@
       <hr>
       <label class="version-choice">模拟规则
         <select id="ruleVersion" autocomplete="off"><option value="fusion-1">融合版 · fusion-1</option>
-          <option value="fusion-1.1" ${upgrade?'':'disabled'}>融合版 1.1 · 首用细分${upgrade?'':'（不可用）'}</option>
+          ${upgrade('fusion-1.1','融合版 1.1 · 首用细分')}
+          ${upgrade('fusion-1.2','融合版 1.2 · 条件核对')}
           <option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
       <p id="fusionReason" class="warn" role="status" hidden></p>

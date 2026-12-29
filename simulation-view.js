@@ -99,6 +99,7 @@ const FolkSimulationView=(()=>{
     const rows=s.ranked.map(item=>`<div class="option-row"><b>${pad(item.value)} · ${item.element}</b>　${item.decision.category}${keys(item)}
       <small>${item.keys[2]?'与当步卦不同':'同当步卦'} · ${item.value===s.value?'本步取出':item.skipReason}</small></div>`).join('')
     const chosen=s.ranked.find(x=>x.value===s.value)
+    const basis=s.version==='fusion-1.2'?'待补五行':'调候首用'
     const source=chosen.sourceId==='mapping-hetu'?'河图本数':'软件按河图延伸的尾数'
     const primary=r.ctx.policy==='combined'?'综合 · 不分主次':names[r.ctx.policy]+'为主 · '+s.decision.directions[r.ctx.policy]
     return `<section class="fusion-step" data-step-id="${s.id}">
@@ -112,7 +113,7 @@ const FolkSimulationView=(()=>{
       <small>${primary}。${chosen.dayReason}</small>
       <details><summary>本轮排序变化与未取原因</summary><p>${s.changeReason}</p>${s.refinement?'<small>原四列依次为融合类别、主术方向、当步取象、流日细分。各列数字越小越靠前，四列相同才并列。</small>':''}${rows}</details>
       ${FolkFusionView.explain(s.decision,s.numberElement,'all',r)}
-      <small>按类别、主术、当步卦五行、流日依次比较。${s.refinement?'调候首用只在原组内细分，八字仍按扶抑给出一个方向。':'调候、跨术关系与原文只作解释。'}</small>
+      <small>按类别、主术、当步卦五行、流日依次比较。${s.refinement?basis+'只在原组内细分，八字仍按扶抑给出一个方向。':'调候、跨术关系与原文只作解释。'}</small>
     </section>`
   }
   return {bind,reset,sync,options,formula,describe,paths,fillNote}

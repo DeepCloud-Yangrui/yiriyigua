@@ -25,11 +25,12 @@ const FolkBaziView=(()=>{
       ${other.length?`<details><summary>查看条件不足的关系（${other.length}）</summary>${relations(other,n.relations)}</details>`:''}
       <small>合、冲可并见。这里只记录组合，不改动原五行。</small>`
   }
-  function school(s) {
+  function school(s,need) {
     return `<div class="read-quote"><b>${s.name}</b><p>${s.reason}</p>
       <p>喜　${list(s.favor)}　　忌　${list(s.avoid)}</p>
       ${s.unknown.length?`<p>未定　${list(s.unknown)}</p>`:''}</div>
-      ${lines(s.details)}<small>${s.source}</small>`
+      ${lines(s.details)}<small>${s.source}</small>
+      ${need?`<p>以上是条文线索。核对原局后的满足程度为「${need.status}」。${need.reason}</p>`:''}`
   }
   function schools(f) {
     const old=f.comparison
@@ -79,7 +80,8 @@ const FolkBaziView=(()=>{
       if(!b) return
       for(const item of b.parentElement.children) item.setAttribute('aria-pressed',String(item===b))
       if(b.dataset.school) {
-        document.getElementById('bzMethod').innerHTML=school(f.schools[b.dataset.school])
+        document.getElementById('bzMethod').innerHTML=school(f.schools[b.dataset.school],
+          b.dataset.school==='seasonal'?readings.climateNeed:null)
       } else if (b.dataset.bazi) {
         const key=b.dataset.bazi
         document.getElementById('bzPanel').innerHTML=key==='natal'?pillars(n):key==='schools'?schools(f):timing(f,f.timelineWarnings??r.warnings)

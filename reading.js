@@ -74,6 +74,46 @@ const FolkReading = (() => {
     return '紫微分本命与流日两层看。'+comparison+'。'
   }
 
+  const criteria={'visible-rooted':'透干且有同干根',visible:'明透',hidden:'藏于支',
+    'other-visible-rooted':'除日主外另透且有同干根','chen-xu-hidden':'藏于辰或戌'}
+  function needEvidence(item,natal) {
+    const e=item.evidence
+    if (!e?.visible || !e.hidden || e.complete===false) return item.stem+'的透藏资料不足。'
+    const positions=rows=>rows.map(x=>x.label).join('、')
+    const shown=e.visible.length?'明透于'+positions(e.visible):e.dayMaster?'无其他同干透出':'未透'
+    const details=[shown,e.hidden.length?'同干根见'+positions(e.hidden):'未藏']
+    if(e.dayMaster) details.push('日主自身另列')
+    if(e.other?.length) details.push('同五行异干见'+positions(e.other))
+    if(e.controls?.length) details.push('可见相克线索'+positions(e.controls)+'，不据此断定失效')
+    const relations=natal?.relations?.filter(x=>e.relationIds?.includes(x.id) && x.status!=='不满足条件')
+    if(relations?.length) details.push('所涉组合有'+relations.map(x=>x.label+'（'+x.status+'）').join('、'))
+    return item.stem+'　'+details.join('，')+'。'
+  }
+
+  // 逐干展示判定器给出的记录，保留替代干自己的证据，不从同五行推断原干已见。
+  function needLines(readings) {
+    const n=readings.climateNeed
+    if (!n || readings.ctx.version!=='fusion-1.2') return []
+    const b=facts(readings.bazi)
+    const required=n.required.join('、')||'未定'
+    const lines=['条文要求　'+required+(n.assist?.length?'，辅用'+[...n.assist].join('、'):'')+'。']
+    if(b?.schools?.seasonal?.sourceId?.startsWith('qtbj.')) lines.push(b.schools.seasonal.source)
+    if(n.segment?.reason) lines.push('出生节令　'+n.segment.reason)
+    for(const c of n.conditions) lines.push('分支条件　'+c.reason)
+    for(const item of n.items) {
+      if(criteria[item.test]) lines.push(item.stem+'的判据　'+criteria[item.test]+'。')
+      lines.push('原局证据　'+needEvidence(item,b?.natal))
+      const alt=item.substitute
+      if(alt) lines.push('替代核对 · '+alt.status+'　'+needEvidence(alt,b?.natal))
+      if(n.items.length>1) lines.push(item.stem+'的要求 · '+item.status+'　'+item.reason)
+    }
+    const listed=n.items.length>1 && n.reason===n.items.map(i=>i.reason).join('')
+    lines.push('满足程度　'+n.status+'。'+(listed?'':n.reason))
+    if(n.pending?.length) lines.push('待补天干　'+n.pending.join('、')+'。')
+    if(n.branch) lines.push('分支编号　'+n.branch+' · '+n.revision)
+    return lines
+  }
+
   // 核盘、对照与报告共用本命意见。此处没有七步，也不预判哪一步会采用首用。
   function climateNote(readings) {
     const p=readings?.climatePreference
@@ -81,7 +121,9 @@ const FolkReading = (() => {
     const balance=facts(readings.bazi)?.schools?.balance
     const direction=balance?.favor.length || balance?.avoid.length?
       '支持'+(balance.favor.join('、')||'未定')+'，制约'+(balance.avoid.join('、')||'未定'):'无法判断'
-    return ['扶抑方向　'+direction+'。',p.reason]
+    const lines=['扶抑方向　'+direction+'。',p.reason]
+    if (readings.climateNeed) lines.push(...p.disagreements.map(d=>d.reason))
+    return lines
   }
 
   // 只展示记录的同池对照值，不把它当成另一版本独立推演的结果。
@@ -90,7 +132,7 @@ const FolkReading = (() => {
     const pad=n=>String(n).padStart(2,'0')
     const group=values=>values.map(pad).join(' ')
     return [
-      (r.changed?'本步采用':'本步未采用')+'调候首用。'+r.reason,
+      (r.changed?'本步采用':'本步未采用')+(s.version==='fusion-1.2'?'调候待补细分。':'调候首用。')+r.reason,
       '细分前　'+group(r.originalGroup)+'。原组第 '+r.originalIndex+' 位，取 '+pad(r.originalValue)+'。',
       '细分后　'+group(r.finalGroup)+'。最终位置第 '+s.index+' 位，取 '+pad(s.value)+'。'+
         (r.changed && !r.valueChanged?'组已缩小，取值不变。':'')
@@ -104,7 +146,9 @@ const FolkReading = (() => {
     const note=climateNote(readings)
     if (note.length) {
       const pref=readings.climatePreference
-      paragraphs.push(...note)
+      const evidence=needLines(readings)
+      paragraphs.push(note[0],...evidence,...note.slice(1))
+      if (readings.climateNeed) ids.push('climate-conditions',...readings.climateNeed.sourceIds)
       if (seasonal?.sourceId?.startsWith('qtbj.')) paragraphs.push('条文线索　'+seasonal.reason)
       ids.push(pref.ruleId,...pref.sourceIds)
     } else if (seasonal?.sourceId?.startsWith('qtbj.')) {
@@ -155,6 +199,7 @@ const FolkReading = (() => {
     if (readings.ctx?.version!==version || steps.length!==7 ||
         steps.some((s,i)=>s?.version!==version || s.ordinal!==i+1) ||
         (!fusion && !['classic-1','core-2.1'].includes(version)) ||
+        (version==='fusion-1.2' && !readings.climateNeed) ||
         (refined && (readings.climatePreference?.version!==version || steps.some(s=>!s.refinement))))
       return section('映射',['七步记录不完整或版本不一致，暂不解释取数。'])
     const ids=[version,...steps.map(s=>s.sourceId)]
@@ -168,7 +213,8 @@ const FolkReading = (() => {
       ids.push('mapping-hetu','mapping-tail','mapping-rank',first.spec.sourceId)
       if (first.offset) ids.push('mapping-offset')
       if (refined) {
-        paragraphs.push('调候首用只在四列完全并列的最高组内细分，不增加八字意见。每步的细分前后使用同一个剩余池，下一步只移除本次实际取出值。')
+        const basis=version==='fusion-1.2'?'核实为待补的调候五行':'调候首用'
+        paragraphs.push(basis+'只在四列完全并列的最高组内细分，不增加八字意见。每步的细分前后使用同一个剩余池，下一步只移除本次实际取出值。')
         for (const s of steps) {
           const r=s.refinement
           paragraphs.push('第 '+s.ordinal+' 步 · '+s.zone+' · '+s.stage+'。'+refinementLines(s).join(''))
@@ -254,6 +300,6 @@ const FolkReading = (() => {
     return {begin,finish,clear}
   }
 
-  return {explain,createPreview,climateNote,refinementLines}
+  return {explain,createPreview,climateNote,needLines,refinementLines}
 })()
 if (typeof module!=='undefined') module.exports=FolkReading

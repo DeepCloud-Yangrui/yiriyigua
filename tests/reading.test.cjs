@@ -251,3 +251,89 @@ test('1.1 八字分歧保留双方依据，退回原版不继承优先规则',()
   assert.doesNotMatch(JSON.stringify(old),/八字内部分歧|fusion-1\.1|climate-refine|本步未采用|最终位置/)
   assert.match(text(explain(a,decisions,newSteps,catalog),3),/版本不一致/)
 })
+
+test('1.2 原局证据区分辛与庚，逐干说明要求、透藏和替代，退回 1.1 不显示条件结论',()=>{
+  const {explain}=require('../reading')
+  const catalog=require('../catalog')
+  const run=version=>{
+    const ctx=makeContext({...birth,date:'2000-02-05',time:'12:00'},date,{version,
+      external:{text:'观察不入报告',time:'2025-10-31 16:30'}},now)
+    return derive(ctx.chart,date,{context:ctx})
+  }
+  const {readings,steps}=run('fusion-1.2')
+  const snapshot=JSON.stringify(readings)
+  const preview=explain(readings,front(readings),[],catalog)
+  const report=explain(readings,front(readings),steps,catalog)
+  assert.deepEqual(report.sections.slice(0,3),preview.sections.slice(0,3))
+  const note=text(preview,2)
+  assert.match(note,/条文要求.*辛/)
+  assert.match(note,/原局证据.*辛.*未透.*未藏/)
+  assert.match(note,/替代.*庚.*年干庚.*巳.*中气/)
+  assert.match(note,/满足程度.*已有/)
+  assert.ok(note.includes(readings.climateNeed.items[0].reason))
+  assert.doesNotMatch(note,/辛已透|辛透年干|辛金优先|本步采用/)
+  assert.equal(text(report,3).match(/本步未采用/g)?.length,7)
+  assert.match(text(report,3),/第 7 步.*取 01/)
+  for (const id of ['climate-need','qtbj.癸寅','fusion-1.2'])
+    assert.ok(report.sections.at(-1).sourceIds.includes(id),id)
+  for(const part of report.sections) for(const id of part.sourceIds) assert.ok(catalog.lookupSource(id),id)
+  assert.doesNotMatch(JSON.stringify(report),/观察不入报告|16:30|2000-02-05|undefined|NaN|\[object Object\]/)
+  assert.equal(JSON.stringify(readings),snapshot)
+  const old=run('fusion-1.1')
+  const original=explain(old.readings,front(old.readings),old.steps,catalog)
+  assert.doesNotMatch(JSON.stringify(original),/climate-need|满足程度|原局证据/)
+  assert.match(text(original,3),/第 7 步.*取 04/)
+})
+
+test('1.2 只藏与分支不明保留证据，未定不推断待补',()=>{
+  const {explain}=require('../reading')
+  const catalog=require('../catalog')
+  for(const [day,pattern] of [['2000-08-16',/原局证据.*壬.*未透.*申.*中气/],['2000-11-14',/满足程度.*未定/]]){
+    const ctx=makeContext({...birth,date:day},date,{version:'fusion-1.2'},now)
+    const r=collect(ctx)
+    const note=text(explain(r,front(r),[],catalog),2)
+    assert.match(note,pattern)
+    assert.ok(note.includes(r.climateNeed.reason))
+    if(day==='2000-08-16') assert.match(note,/八字内部分歧.*水/)
+    assert.ok(explain(r,front(r),[],catalog).sections[2].sourceIds.includes('climate-conditions'))
+    assert.doesNotMatch(note,/待补五行.*优先|本步采用/)
+    for(const c of r.climateNeed.conditions) assert.ok(note.includes(c.reason))
+  }
+})
+
+test('1.2 壬寅原局无金，只有待补的庚进入本次细分',()=>{
+  const {explain}=require('../reading')
+  const ctx=makeContext({...birth,date:'1999-02-09'},date,{version:'fusion-1.2'},now)
+  const {readings,steps}=derive(ctx.chart,date,{context:ctx})
+  const article=explain(readings,front(readings),steps,require('../catalog'))
+  assert.match(text(article,2),/条文要求.*庚.*满足程度.*待补/s)
+  assert.match(text(article,3),/第 3 步.*本步采用.*待补.*取 04/)
+  assert.equal(text(article,3).match(/本步采用/g)?.length,3)
+  assert.deepEqual(steps.map(s=>s.value),[19,29,4,31,34,9,4])
+})
+
+test('1.2 乙酉以出生节令分段，报告保留先后要求和条件，改测算日期不重选',()=>{
+  const {explain,needLines}=require('../reading')
+  for(const [day,stem] of [['2000-09-14','癸'],['2000-09-24','丙']]){
+    const run=target=>collect(makeContext({...birth,date:day,time:'12:00'},target,{version:'fusion-1.2'},now))
+    const readings=run(date)
+    const other=run('2025-11-30')
+    const lines=needLines(readings)
+    assert.deepEqual(lines,needLines(other))
+    assert.match(lines[0],new RegExp('条文要求.*'+stem))
+    assert.ok(lines.some(line=>line.includes('秋分')))
+    const report=text(explain(readings,front(readings),[],require('../catalog')),2)
+    for(const line of lines) assert.ok(report.includes(line))
+    assert.ok(!report.includes(day))
+  }
+})
+
+test('1.2 相克只作线索，展示时不把「部分具备」改成「受制」',()=>{
+  const {needLines}=require('../reading')
+  const r=collect(context({version:'fusion-1.2'}))
+  const n=structuredClone(r.climateNeed)
+  n.items[0].evidence.controls=[{label:'示例戊土克壬水'}]
+  const note=needLines({...r,climateNeed:n}).join('\n')
+  assert.match(note,/示例戊土克壬水.*不据此断定失效/)
+  assert.match(note,/满足程度.*部分具备/)
+})

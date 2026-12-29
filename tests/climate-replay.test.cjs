@@ -145,3 +145,24 @@ test('外应极值与同卦异报数独立核验，记录不含外应原文或�
   assert.deepEqual(values(a.steps),values(b.steps))
   assert.throws(()=>replay(other,b.readings,a.steps),error=>error.step===1)
 })
+
+test('1.2 重读原局，不接受跨版、跨时、异盘、藏干或引用证据被改写',()=>{
+  const v='fusion-1.2', ctx=context(D,{version:v}), r=deriveFusion(ctx)
+  const natal=r.readings.bazi.facts.natal
+  for (const other of [context(D),context(D,{version:v,time:'13:00'}),
+      context({...D,date:'2025-11-02'},{version:v}),context(cases[0],{version:v})])
+    assert.throws(()=>replay(other,r.readings,r.steps))
+  const original=JSON.stringify(natal)
+  for (const change of [
+    rec=>rec.bazi.facts.natal.pillars[1].hidden.pop(),
+    rec=>rec.climateNeed.items[0].evidence.hidden.push({stem:'辛'}),
+    rec=>delete rec.climateNeed.items,
+    rec=>rec.climatePreference.sourceIds.pop()
+  ]) {
+    const copy=structuredClone(r.readings)
+    change(copy)
+    assert.throws(()=>replay(ctx,copy,r.steps),/资料|一致/)
+  }
+  assert.equal(JSON.stringify(natal),original)
+  assert.deepEqual(replay(ctx,r.readings,r.steps).steps.map(s=>s.value),D.original)
+})

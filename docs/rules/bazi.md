@@ -29,3 +29,7 @@
 ## 1.1 的一次判断
 
 `schools.balance` 保留唯一有效方向。`schools.seasonal` 仍为解读。另将同向首用放在 `readings.climatePreference`，反向理由记入 `disagreements`，不混入三术冲突。[样例与反例](fusion-1.1.md)可核对何时真正改变了组。
+
+## 1.2 的原局需求
+
+同干明透与根、同五行异干、日主及另透比肩分别列示。`readings.climateNeed` 保留分支、逐干依据、限制及替代。待补项若与扶抑矛盾，整组不取。详见[五类输入](fusion-1.2.md)。

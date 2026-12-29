@@ -4,8 +4,8 @@
 const FolkRuleVersions=(()=>{
   const node=typeof module!=='undefined' && module.exports
   const packs=new Map()
-  function register(version,revision,strategy,isFusion=false) {
-    packs.set(version,Object.freeze({version,revision,strategy,isFusion,
+  function register(version,revision,strategy,isFusion=false,conditionRevision=null) {
+    packs.set(version,Object.freeze({version,revision,strategy,isFusion,conditionRevision,
       casting:Object.freeze(isFusion?['time','numbers']:['time']),
       climateRevision:strategy==='none'?null:'qtbj-2294674'}))
   }
@@ -13,6 +13,7 @@ const FolkRuleVersions=(()=>{
   register('core-2.1','core-2.1','none')
   register('fusion-1','fusion-1','none',true)
   register('fusion-1.1','choice-1','first',true)
+  register('fusion-1.2','need-1','need',true,'conditions-1')
 
   const fusionVersions=Object.freeze([...packs.keys()].filter(isFusion))
   function isFusion(version) { return packs.get(version)?.isFusion===true }
@@ -28,6 +29,12 @@ const FolkRuleVersions=(()=>{
     if (['classic-1','core-2.1','fusion-1'].includes(version)) return true
     try {
       const choice=node?require('./climate-choice'):FolkClimateChoice
+      if (version!=='fusion-1.1') {
+        const rules=node?require('./climate-rules'):FolkClimateRules
+        const need=node?require('./climate-need'):FolkClimateNeed
+        if (rules.revision!==pack.conditionRevision || need.revision!==pack.conditionRevision ||
+          typeof rules.ruleFor!=='function' || typeof need.assessClimate!=='function') return false
+      }
       return choice.supports(pack) && typeof choice.climatePreference==='function' && typeof choice.refineTopGroup==='function'
     } catch { return false }
   }
