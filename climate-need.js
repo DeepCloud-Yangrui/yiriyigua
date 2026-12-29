@@ -234,6 +234,11 @@ const FolkClimateNeed=(()=>{
     const factIds=unique([path('dayStem'),path('monthBranch'),...match.factIds])
     const result={...base,...match,segment,factIds}
     if (!match.branch || !match.required.length) return result
+    return assessMatched(natal,rule,match,result,segment)
+  }
+
+  // 不同版本只共用已选中分支的逐干核查，不跨版本查找或替换条件表。
+  function assessMatched(natal,rule,match,result,segment){
     function check(id) {
       let row=match.conditions.find(c=>c.id===id)
       if (!row) {
@@ -248,9 +253,9 @@ const FolkClimateNeed=(()=>{
     const preferredElements=status==='待补'?unique(pending.map(stem=>stemElements[stem])):[]
     const reason=items.map(i=>i.reason).join('')+(pending.length && !preferredElements.length?'共同需求未能全部核实，不单取其中一干。':'')
     return {...result,items,pending,preferredElements,status,reason,
-      factIds:unique([...factIds,...items.flatMap(i=>i.factIds)])}
+      factIds:unique([...result.factIds,...items.flatMap(i=>i.factIds)])}
   }
 
-  return Object.freeze({revision,birthSegment,matchConditions,stemEvidence,assessClimate})
+  return Object.freeze({revision,birthSegment,matchConditions,stemEvidence,assessClimate,assessMatched})
 })()
 if (typeof module!=='undefined') module.exports=FolkClimateNeed

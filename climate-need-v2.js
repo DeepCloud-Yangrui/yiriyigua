@@ -5,6 +5,33 @@ const FolkClimateNeedV2=(()=>{
   const old=node?require('./climate-need'):FolkClimateNeed
   const {collectEvidence}=node?require('./climate-evidence'):FolkClimateEvidence
   const revision='conditions-2'
+  // 只核可观察的配置，不能根据说明文字推导旺衰。
+  function literal(token,f){
+    const {visible:v,hidden:h,branches:b,key}=f
+    const s=token.at(-1),show=v.includes(s),hide=h.some(col=>col.includes(s))
+    const count=x=>v.filter(t=>t===x).length
+    switch(token){
+      case '一二庚':return [1,2].includes(count('庚'))
+      case '重壬':return count('壬')>=2
+      case '二壬':return count('壬')===2
+      case '时甲申':return v[2]==='甲'&&b[3]==='申'
+      case '比或印透':return v.some(t=>'丁甲乙'.includes(t))
+      case '仅一己':return count('己')+h.join('').split('己').length===2
+      case '辰或戌':return /辰|戌/.test(b)
+      case '日时辰':return b.endsWith('辰辰')
+    }
+    switch(token.slice(0,-1)){
+      case '透':return show
+      case '不透':return !show
+      case '藏':return hide
+      case '只藏':return hide&&!show
+      case '支':return b.includes(s)
+      case '不支':return !b.includes(s)
+      case '见':return show||hide||key[0]===s
+      case '缺':return !(show||hide||key[0]===s)
+      default:throw Error('未登记的调候核查项')
+    }
+  }
   function assessClimateV2(natal,rule){
     const facts=collectEvidence(natal)
     if(!facts.complete || !rule || rule.revision!==revision || facts.key!==rule.key ||
@@ -33,6 +60,46 @@ const FolkClimateNeedV2=(()=>{
         {...i,status,reason,effectiveStem:null})
       else Object.assign(result,{branch:null,required:[],assist:'',items:[],conditions:[]})
       return result
+    }
+    function adopt(required,assist,description,substitutes={}){
+      const match={branch:key+'.专段',required:[...required],assist,conditions:[],reason:description}
+      const spec={criteria:rule.base.criteria,substitutes}
+      const checked=old.assessMatched(natal,spec,match,{...result,...match},raw.segment)
+      Object.assign(result,checked)
+      result.reason=description+'。'+checked.reason
+    }
+    if(rule.checks.length){
+      const bits=rule.checks.map(token=>literal(token,facts))
+      const hit=bits.every(Boolean)
+      const names=rule.checks.map((t,i)=>t+(bits[i]?'有据':'不符')).join('、')
+      record('专段',hit,'仅说明',names+'。'+rule.label+'。'+rule.limit+'。')
+      const relevant=new Set([...rule.checks.join(''),...rule.label].filter(s=>facts.byStem[s]))
+      result.details=[...relevant].map(stem=>{
+        const {visible,hidden}=facts.byStem[stem]
+        const places=[...visible,...hidden].map(p=>p.label)
+        return stem+'（'+(places.join('、')||'未另见')+'）'
+      })
+      if(hit){
+        if(key==='乙申') adopt('己','丙癸','丙癸明暗均缺，按申月专段查己')
+        if(key==='丙寅'||key==='丙巳'||key==='丁申'){
+          const [origin,alternate]=key==='丁申'?['甲','乙']:['壬','癸']
+          adopt(origin,raw.assist,rule.label,{[origin]:alternate})
+          record('候补',result.items[0].effectiveStem===alternate,'候补',result.reason)
+        }
+        if(key==='丙戌') result.assist='癸'
+        if(key==='丙辰') result.assist='庚'
+        if(key==='辛酉') result.assist=''
+        if(key==='丁子'){
+          result.alternatives.push('甲先庚辅')
+          record('无比印',false,'排除分支','另透丁或印，排除全无比印。其余例外未核。')
+          result.reason='排除全无比印，甲庚暂列候选。月时两壬争合'+
+            (visible[1]==='壬'&&visible[2]==='壬'?'有线索。':'未见，仍须审其他例外。')
+        }
+        if(['丙卯','丁巳','壬酉'].includes(key)){
+          result.alternatives.push(key==='丙卯'?'己':'戊')
+          return stop('另取','未定',rule.label+'。跨五行另取未作等价替代，暂不细分。')
+        }
+      }
     }
     if(key==='癸丑' && branches.includes('子') && shows('癸') && shows('丙'))
       return stop('寒阻','受制','子丑同见，另有癸透。即使丙透也不能据此认定解冻。','丙')
