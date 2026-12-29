@@ -4,7 +4,7 @@ const FolkMeihua = (() => {
   const node = typeof module !== 'undefined' && module.exports
   const C = node ? require('./chart') : FolkChart
   const {wrap,relationOf} = node ? require('./elements') : FolkElements
-  const {targetTime} = node ? require('./context') : FolkContext
+  const {targetTime,castingOptions} = node ? require('./context') : FolkContext
   const sources = node ? require('./sources') : FolkSources
   const trigrams = '乾兑离震巽坎艮坤'
   const images = '天泽火雷风水山地'
@@ -76,15 +76,27 @@ const FolkMeihua = (() => {
     return castAt(clock,C.lunarAt(clock))
   }
 
-  function castAt(clock,l) {
+  function castContext(ctx) {
+    const clock=clockOf(ctx)
+    return castAt(clock,C.lunarAt(clock),castingOptions(ctx))
+  }
+
+  function castAt(clock,l,{casting='time',report}={}) {
     const {date,time,hourNumber}=clock
-    const yearBranch=l.getYearZhi(), hourBranch=C.branches[hourNumber-1]
+    const hourBranch=C.branches[hourNumber-1]
+    const lunar=l.getYearInGanZhi()+'年'+l.getMonthInChinese()+'月'+l.getDayInChinese()
+    // 报数法保留测算时刻供月令和岁运使用，不将时支数加入动爻。
+    if (casting==='numbers') {
+      const [a,b]=report, total=a+b
+      const gua=deriveGua(wrap(a,8),wrap(b,8),wrap(total,6))
+      return {...gua,date,time,casting,report,total,lunar,hourBranch,hourNumber}
+    }
+    const yearBranch=l.getYearZhi()
     const month=Math.abs(l.getMonth()), day=l.getDay()
     const yearNumber=C.branches.indexOf(yearBranch)+1
     const sum=yearNumber+month+day, total=sum+hourNumber
     const gua=deriveGua(wrap(sum,8),wrap(total,8),wrap(total,6))
-    return {...gua,date,time,yearBranch,yearNumber,month,leap:l.getMonth()<0,day,hourBranch,hourNumber,sum,total,
-      lunar:l.getYearInGanZhi()+'年'+l.getMonthInChinese()+'月'+l.getDayInChinese()}
+    return {...gua,date,time,yearBranch,yearNumber,month,leap:l.getMonth()<0,day,hourBranch,hourNumber,sum,total,lunar}
   }
 
   function cast(date) { return castTime({date}) }
@@ -141,9 +153,14 @@ const FolkMeihua = (() => {
     try {
       const clock=clockOf(ctx)
       lunar=C.lunarAt(clock)
-      gua=input?.date===undefined && input?.time===undefined
-        ?deriveGua(input?.upper,input?.lower,input?.line,input?.policy):castAt(clock,lunar)
-      if (!matchesGua(input,gua)) throw Error('卦象与测算时刻或六爻记录不一致，请重新起卦')
+      // 既有的独立六爻解读允许手工输入。融合版须核对完整起卦来源，
+      // 两组报数即便卦爻相同也不能相互替换。
+      const options=castingOptions(ctx)
+      const manual=ctx.version!=='fusion-1' && options.casting==='time' &&
+        input?.date===undefined && input?.time===undefined
+      gua=manual?deriveGua(input?.upper,input?.lower,input?.line,input?.policy):castAt(clock,lunar,options)
+      if (input?.casting!==gua.casting || !matchesGua(input,gua))
+        throw Error('卦象与起卦方式、原始输入或六爻记录不一致，请重新起卦')
     } catch (error) {
       return {facts:{},findings:[],warnings:[error.message],status:'不可用'}
     }
@@ -158,6 +175,6 @@ const FolkMeihua = (() => {
       warnings,status:lineEntry?'完整':'部分可用'}
   }
 
-  return {cast,castTime,deriveGua,mutualOf,readMeihua,trigrams,trigramElements}
+  return {cast,castTime,castContext,deriveGua,mutualOf,readMeihua,trigrams,trigramElements}
 })()
 if (typeof module !== 'undefined') module.exports = FolkMeihua

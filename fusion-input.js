@@ -45,7 +45,7 @@ const FolkFusionInput = (() => {
     }
     read('meihua',()=>{
       const m=node?require('./meihua'):FolkMeihua
-      return m.readMeihua(gua===undefined?m.castTime(ctx):gua,ctx)
+      return m.readMeihua(gua===undefined?m.castContext(ctx):gua,ctx)
     },f=>['body','use','newUse'].every(k=>valid(f.gua?.[k+'Element'])) && f.gua.mutual,
     '本、互、变卦资料不足。')
     read('bazi',()=>{

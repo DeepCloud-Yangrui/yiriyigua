@@ -20,7 +20,7 @@ test('历史演示不跟随个人版本，双参数入口固定为修正版',()=
 })
 
 test('增强快照仅供复核，未知版本与不相符的日期和时刻停止计算',()=>{
-  for(const version of [snapshot.version,'fusion-1','',null,'toString'])
+  for(const version of [snapshot.version,'fusion-2','',null,'toString'])
     assert.throws(()=>derive(chart,date,{version}),/版本/)
   for(const version of [classic.version,core.version]){
     const context={date,time:'12:00'}

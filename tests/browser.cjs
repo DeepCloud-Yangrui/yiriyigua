@@ -194,6 +194,7 @@ async function run(){
       assert.doesNotMatch(await text('#dialogBody'),/undefined|null|\[object Object\]/)
       assert.ok(await page.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
       await snap('fusion')
+      assert.equal(await page.locator('option[value="fusion-1"]').count(),1)
       await page.click('#dialog .close')
       await page.selectOption('#fusionPolicy','bazi')
       await page.click('#readFusion')

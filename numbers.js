@@ -23,11 +23,19 @@ const FolkNumbers = (() => {
 
   function derive(chart,date,options={}) {
     const {context,version=context?.version??'core-2.1'}=options
-    if (!['classic-1','core-2.1'].includes(version)) throw Error('未知推演版本')
+    if (!['classic-1','core-2.1','fusion-1'].includes(version)) throw Error('未知推演版本')
     if (context) {
       if (context.date!==date) throw Error('目标日期与推演上下文不一致')
-      if (context.time!=='12:00') throw Error('经典版与修正版只使用固定午时')
       if (context.version!==undefined && context.version!==version) throw Error('推演版本与上下文不一致')
+      if (version!=='fusion-1' && context.time!=='12:00') throw Error('经典版与修正版只使用固定午时')
+    }
+    if (version==='fusion-1') {
+      const {makeContext}=node?require('./context'):FolkContext
+      const {deriveFusion}=node?require('./replay'):FolkReplay
+      const ctx=context??makeContext(chart,date,options)
+      if (ctx.chart!==chart) throw Error('所选命盘与推演上下文不一致')
+      if (options.policy!==undefined && options.policy!==ctx.policy) throw Error('主术与推演上下文不一致')
+      return deriveFusion(ctx)
     }
     if (version==='classic-1') return deriveClassic(chart,date)
     if ([options.school,context?.school].some(s=>s!==undefined && s!=='balance'))

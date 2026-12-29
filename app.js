@@ -19,6 +19,7 @@
   const dateInput=$('targetDate')
   const timeInput=$('readingTime')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
+  const simulation=FolkSimulationView
   let policy='combined'
   let today, target, clock, gua, personal, dateMode='daily', version='core-2.1'
 
@@ -48,6 +49,7 @@
       <div class="day-status"><span>${dayText(target)}</span>${clock.time} ${gua.hourBranch}时 · ${'一二三四五六'[gua.line-1]}爻动</div>`
   }
   function castText(g) {
+    if(g.casting==='numbers') return simulation.formula(g)
     return `<p>${g.lunar}，取北京时间${g.time}。年支${g.yearBranch}取 ${g.yearNumber}，农历月取 ${g.month}，日取 ${g.day}，相加得 ${g.sum}。${g.hourBranch}时取 ${g.hourNumber}。</p>
       <p>上卦　${g.sum} 除以 8，取 ${g.upper}（${trigrams[g.upper-1]}）<br>
       下卦　${g.total} 除以 8，取 ${g.lower}（${trigrams[g.lower-1]}）<br>
@@ -71,9 +73,10 @@
     <p>点「查看本互变与爻辞」可单独读卦。点「排本命盘」后，再从「八字与岁运」查看四柱、不同流派的分歧和交运时刻，从「紫微叠盘」按星曜查看各层四化。两处新解读都可在生成模拟前查看，不改七步结果。</p>
     <p>调候或爻辞未收录时会保留可查部分。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
     <h3>3　选择测算日期</h3>
-    <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00，可指定时刻查看卦象。当天点「取此刻」会固定当前时分。切换时刻只用于对照，回到 12:00 后才可模拟。</p>
+    <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00。当天点「取此刻」会固定当前时分。经典版和修正版仅在午时模拟。融合版支持指定时刻，也可以报两个 1 至 9999 的整数起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
     <p>历史示例固定用经典版。个人默认用修正版，核盘后可切换。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
+    <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
     <p>再次打开时点「解锁档案」，输入密码，再点昵称即可填入。点「＋ 新增」录入另一人。修改资料后点「更新档案」才会保存。点「锁定」会隐藏昵称并清空本次输入和结果。清空表单不会删除已存档案，选中昵称后可单独删除。</p>
@@ -121,9 +124,11 @@
     form.reset()
     policy='combined'
     version='core-2.1'
+    simulation.reset()
     selected=null
     $('nameForm').reset()
     invalidate()
+    if(today) updateTarget()
     refreshProfiles()
   }
 
@@ -180,6 +185,9 @@
   }
   function fillProfile(row) {
     if (!canSwitch()) return
+    simulation.reset()
+    policy='combined'
+    version='core-2.1'
     selected=row
     $('birth').value=row.date
     $('clock').value=row.time
@@ -189,6 +197,7 @@
     form.elements.mode.value=row.mode
     // Programmatic assignments do not dispatch input events.
     invalidate()
+    if(today) updateTarget()
     refreshProfiles()
   }
   $('newProfile').onclick=()=>{
@@ -321,7 +330,18 @@
     if (!$('saveProfile').disabled)
       profileNote(selected?'修改只对本次生效，点「更新档案」可保存。':'')
   }
+  function contextFor(chart,includeExternal=true) {
+    const options=simulation.options(version,policy)
+    if(!includeExternal) delete options.external
+    return FolkContext.makeContext(chart,target,{version,dateMode,time:clock.time,...options})
+  }
+  simulation.bind(report=>{
+    if (checkDay()) return
+    if(report) version='fusion-1'
+    updateTarget()
+  })
   function updateTarget() {
+    simulation.sync(version==='fusion-1')
     target=null
     gua=null
     clock=null
@@ -344,14 +364,16 @@
         $('today').textContent=day.date+' · 梅花模块未载入，模拟不可用。仍可排盘查看其余依据。'
         $('scheduleNote').textContent=dayText(day)
       } else {
-        gua=FolkMeihua.castTime(clock)
+        const {casting,report}=simulation.options(version,policy)
+        clock={...clock,version,casting:casting||'time',report}
+        gua=FolkMeihua.castContext(clock)
         target=day
         showTarget()
         $('castBtn').disabled=false
       }
     } catch(e) {
-      $('today').textContent=!timeInput.value?'请填写有效的北京时间':dateMode==='daily'?'今日起卦失败，已清除旧结果。':e.message
-      $('scheduleNote').textContent='请检查测算日期'
+      $('today').textContent=!timeInput.value?'请填写有效的北京时间':dateMode==='daily' && clock?.casting!=='numbers'?'今日起卦失败，已清除旧结果。':e.message
+      $('scheduleNote').textContent=clock?.casting==='numbers'?'请核对两个报数':'请检查测算日期'
     }
     // Changing the target invalidates old numbers, never the birth details.
     if (personal && target) renderChart()
@@ -380,7 +402,7 @@
       if (!target && dateMode==='daily' && timeInput.value) updateTarget()
       return false
     }
-    if (today) timeInput.value='12:00'
+    if (today) {timeInput.value='12:00';simulation.reset();policy='combined'}
     today=current
     $('birth').max=today.date
     // Drop personal results before resolving a new Beijing day, even on failure.
@@ -390,7 +412,8 @@
   }
 
   function signed(n) { return n<0?'−'+(-n):n>0?'+'+n:'0' }
-  function describe(s) {
+  function describe(s,r) {
+    if(s.version==='fusion-1') return simulation.describe(s,r.readings)
     const head=s.zone+'第 '+s.step+' 次取数'
     const terms=[s.dateNumber,...s.pillars,s.palaceNumber,...s.terms]
     const m=s.modulation
@@ -411,7 +434,8 @@
   }
   function renderBalls(c,date,demo,now) {
     const selectedVersion=demo?'classic-1':version
-    const context=FolkContext.makeContext(c,date,{version:selectedVersion,dateMode:demo?'custom':dateMode},now)
+    const fusion=selectedVersion==='fusion-1'
+    const context=fusion?contextFor(c):FolkContext.makeContext(c,date,{version:selectedVersion,dateMode:demo?'custom':dateMode},now)
     const r=derive(c,date,{version:selectedVersion,context})
     const title=demo?'历史示例':labels[dateMode]
     const action=demo?'<button id="return" class="link">返回我的推演</button>':'<button id="return" class="link">返回核盘</button>'
@@ -420,7 +444,7 @@
       return `<button class="ball" data-index="${index}" aria-label="${name} ${pad(n)}" aria-pressed="false">${pad(n)}</button>`
     }).join('')}</div></div>`
     const b=r.bazi
-    const reasoning=selectedVersion==='classic-1'?'':`<details class="reason-summary">
+    const reasoning=fusion?simulation.paths(context,r.gua):selectedVersion==='classic-1'?'':`<details class="reason-summary">
       <summary>取象依据 · ${r.gua.relation} · 互卦${r.gua.mutual.name}</summary>
       <p>体为${trigrams[r.gua.body-1]}${r.gua.bodyElement}，用为${trigrams[r.gua.use-1]}${r.gua.useElement}。仅第 2、4、6 步另加动爻位减一。</p>
       <p>扶抑计分 · 日主${b.dayElement}，扶助 ${b.support}，克泄耗 ${b.drain}，${b.strength}。喜 ${b.useful.join('、')||'无'}，忌 ${b.avoid.join('、')||'无'}。</p>
@@ -428,22 +452,35 @@
     </details>`
     slot.innerHTML=heading(title,action)+`
       <div class="caption"><span class="badge">${demo?'公开样例 · 固定 12:00':dayText(target)}</span>
-        ${date}　${r.gua.name} → ${r.gua.changed} · ${r.version}</div>
+        ${date}${fusion?' '+context.time:''}　${r.gua.name} → ${r.gua.changed} · ${r.version}</div>
       ${reasoning}
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
       <div class="explain"><div id="trace"></div></div>
       <div class="actions"><button class="link" id="viewChart">${demo?'样例命盘':'本命十二宫'}</button>
       <button class="link" id="allSteps">查看七步推演 <svg class="icon"><use href="#arrow"/></svg></button></div>`
+    if(fusion) simulation.fillNote(slot,context)
     $('return').onclick=()=>{
       if (checkDay()) return
       personal?renderChart():renderEmpty()
     }
     $('viewChart').onclick=()=>!checkDay() && showChart(c)
-    $('allSteps').onclick=()=>!checkDay() && openDialog(title+' · '+r.version+' · 七步推演',castText(r.gua)+r.steps.map(s=>'<section class="record">'+describe(s)+'</section>').join(''))
+    $('allSteps').onclick=()=>{
+      if(checkDay()) return
+      let check=''
+      if(fusion) {
+        try {
+          FolkReplay.replay(context,r.readings,r.steps,r.version)
+          check='<p>七步复算一致 · 已核对来源、剩余池与同序位置。</p>'
+        } catch(e) {
+          return openDialog('复算未通过','<p>第 '+(Number(e.step)||1)+' 步记录不一致，请返回核盘重新生成。</p>')
+        }
+      }
+      openDialog(title+' · '+r.version+' · 七步推演',check+castText(r.gua)+r.steps.map(s=>'<section class="record">'+describe(s,r)+'</section>').join(''))
+    }
     const balls=slot.querySelectorAll('.ball')
     function choose(el) {
       for (const b of balls) b.setAttribute('aria-pressed',String(b===el))
-      $('trace').innerHTML=describe(r.steps[Number(el.dataset.index)])
+      $('trace').innerHTML=describe(r.steps[Number(el.dataset.index)],r)
     }
     for (const b of balls) b.onclick=()=>{ if(!checkDay()) choose(b) }
     choose(balls[demo?2:0])
@@ -460,7 +497,7 @@
   function readPersonal(c,view) {
     if (checkDay() || personal?.chart!==c || !clock) return
     try {
-      const ctx=FolkContext.makeContext(c,target,{version,dateMode,time:clock.time})
+      const ctx=contextFor(c,false)
       view.show(ctx,openDialog,policy)
     } catch {
       openDialog('解读暂不可用','<p>无法核对本次排盘或所选时刻，请检查出生资料与测算时间。</p>')
@@ -470,7 +507,8 @@
   function renderChart() {
     const {chart:c,choices,diffs}=personal
     const chosen=c.times[c.mode]
-    const preview=clock.time!=='12:00'
+    const fusion=version==='fusion-1'
+    const preview=!fusion && clock.time!=='12:00'
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
     const near=chosen.near?`<p class="warn">接近${chosen.near.join('／')}时分界，请核对经度和生时。</p>`:''
@@ -496,9 +534,10 @@
         </select></label></div>
       <hr>
       <label class="version-choice">模拟规则
-        <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
+        <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option><option value="fusion-1">融合版 · fusion-1</option></select>
       </label>
-      <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':'仅作模拟'}</p>
+      <p id="fusionReason" class="warn" role="status" hidden></p>
+      <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':fusion?clock.time+' · 三术排序，仅作模拟':'仅作模拟'}</p>
       ${confirm}<button id="generate" class="primary">生成${dateMode==='daily'?'今日':dateMode==='next'?'下期':'指定日期'}模拟</button>`
     $('demo').disabled=!gua
     $('readBazi').disabled=typeof FolkBazi==='undefined'
@@ -507,7 +546,11 @@
     $('fusionPolicy').value=policy
     $('fusionPolicy').onchange=e=>{policy=e.target.value;renderChart()}
     $('ruleVersion').value=version
-    $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
+    $('ruleVersion').onchange=e=>{
+      version=e.target.value
+      if(version!=='fusion-1') simulation.reset()
+      updateTarget()
+    }
     $('demo').onclick=showDemo
     $('readBazi').onclick=()=>readPersonal(c,FolkBaziView)
     $('readZiwei').onclick=()=>readPersonal(c,FolkZiweiView)
@@ -519,13 +562,20 @@
       readChart()
     }
     const generate=$('generate')
-    const sync=()=>{generate.disabled=!gua || preview || !!slot.querySelector('input:not(:checked)')}
+    let unavailable=''
+    if(fusion) {
+      try { unavailable=FolkFusionView.state(FolkFusion.collect(contextFor(c))) }
+      catch(e){ unavailable=e.message }
+    }
+    $('fusionReason').textContent=unavailable
+    $('fusionReason').hidden=!unavailable
+    const sync=()=>{generate.disabled=!gua || preview || !!unavailable || !!slot.querySelector('input:not(:checked)')}
     for (const box of slot.querySelectorAll('input')) box.onchange=sync
     sync()
     generate.onclick=()=>{
       const now=Date.now()
       if (checkDay(now) || generate.disabled || personal?.chart!==c) return
-      try { renderBalls(c,target.date,false,now) } catch(e){ invalidate(); error(e.message) }
+      try { renderBalls(c,target.date,false,now) } catch(e){ renderChart(); error(e.message) }
     }
   }
 

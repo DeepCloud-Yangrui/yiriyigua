@@ -48,6 +48,25 @@
       </div>
       <span id="dateHint" class="muted"></span>
     </div>
+    <div class="casting-tools">
+      <label>起卦方式 <select id="castingMode" autocomplete="off">
+        <option value="time">时间起卦</option><option value="numbers">报数起卦 · 融合版</option>
+      </select></label>
+      <div id="reportPair" hidden>
+        <label>上卦数<input id="reportUpper" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="1–9999"></label>
+        <label>下卦数<input id="reportLower" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="1–9999"></label>
+      </div>
+      <div id="externalPanel" hidden>
+        <label><input type="checkbox" id="externalOn" autocomplete="off"> 记录外应</label>
+        <div id="observation" hidden>
+          <label>当下观察<input id="externalText" maxlength="120" autocomplete="off" placeholder="选填，仅保留在当前页面"></label>
+          <span id="observedAt"></span>
+          <label><input type="checkbox" id="useOffset" autocomplete="off"> 参与同序偏移</label>
+          <input id="externalValue" inputmode="numeric" aria-label="外应偏移数" maxlength="8" autocomplete="off" placeholder="1–9999" hidden>
+          <small id="offsetHint"></small>
+        </div>
+      </div>
+    </div>
     <section class="landscape" aria-label="测算日卦象">
       <div id="today"></div>
       <button class="link" id="castBtn">查看本互变与爻辞 <svg class="icon"><use href="#arrow"/></svg></button>
@@ -156,6 +175,9 @@
   <script src="fusion-input.js"></script>
   <script src="fusion.js"></script>
   <script src="fusion-view.js"></script>
+  <script src="mapping.js"></script>
+  <script src="replay.js"></script>
+  <script src="simulation-view.js"></script>
   <script src="classic.js"></script>
   <script src="numbers.js"></script>
   <script src="schedule.js"></script>

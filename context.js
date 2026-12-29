@@ -18,13 +18,44 @@ const FolkContext = (() => {
     return {date,time,hour,minute,index,hourNumber:index%12+1}
   }
 
-  function makeContext(input,target,options={},now=Date.now()) {
+  function positiveInt(raw,label) {
+    const n=typeof raw==='string' && /^\d+$/.test(raw)?Number(raw):raw
+    if (!Number.isInteger(n) || n<1 || n>9999) throw Error(label+'须为 1 至 9999 的整数')
+    return n
+  }
+
+  // 无需出生盘即可预览。重建数组和观察记录，不保留表单对象的引用。
+  function castingOptions({policy='combined',casting='time',report,external={}}) {
+    if (!['combined','meihua','bazi','ziwei'].includes(policy)) throw Error('主术选择无效')
+    if (!['time','numbers'].includes(casting)) throw Error('起卦方式无效')
+    let pair=null
+    if (casting==='numbers') {
+      if (!Array.isArray(report) || report.length!==2) throw Error('报数起卦需要两个整数')
+      pair=[positiveInt(report[0],'第一个报数'),positiveInt(report[1],'第二个报数')]
+    }
+    if (!external || typeof external!=='object' || Array.isArray(external)) throw Error('外应记录无效')
+    const {text='',time='',enabled=false,value:raw}=external
+    if (typeof text!=='string' || typeof enabled!=='boolean') throw Error('外应原文或偏移开关无效')
+    if (time!=='') {
+      try {
+        if (typeof time!=='string' || time.length!==16 || time[10]!==' ') throw Error()
+        targetTime(time.slice(0,10),time.slice(11))
+      } catch { throw Error('外应记录时刻请填写有效的北京时间，格式为 YYYY-MM-DD HH:mm') }
+    }
+    if (enabled && pair) throw Error('报数起卦时不能启用外应偏移')
+    const value=!enabled && (raw==null || raw==='')?null:positiveInt(raw,'外应偏移')
+    return {policy,casting,report:pair,external:{text,time,enabled,value},offset:enabled?value:0}
+  }
+
+  function makeContext(input,target,options={},now) {
     const raw=typeof target==='string'?target:target?.date
     const clock=targetTime(raw,options.time)
     const {dateMode=target?.dateMode??'custom',version='core-2.1',mode=input.mode??'clock'}=options
     if (!['daily','next','custom'].includes(dateMode)) throw Error('测算日期来源无效')
-    if (!['core-2.1','classic-1'].includes(version)) throw Error('推演版本无效')
+    if (!['core-2.1','classic-1','fusion-1'].includes(version)) throw Error('推演版本无效')
     if (options.school!==undefined && options.school!=='balance') throw Error('修正版只采用扶抑法')
+
+    const casting=version==='fusion-1'?castingOptions(options):{casting:'time'}
 
     // Changing a target does not replace the selected birth chart. A different
     // birth time basis requires fresh input so that both calendars are recomputed.
@@ -33,9 +64,9 @@ const FolkContext = (() => {
     return {
       chart, gender:chart.gender, mode, birth:chart.times.clock, selected:chart.times[mode],
       ...clock, dateMode,
-      version, school:'balance', casting:'time'
+      version, school:'balance', ...casting
     }
   }
-  return {makeContext,targetTime}
+  return {makeContext,targetTime,castingOptions}
 })()
 if (typeof module !== 'undefined') module.exports = FolkContext
