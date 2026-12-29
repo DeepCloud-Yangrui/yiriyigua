@@ -67,6 +67,8 @@
     <p>填写东八区公历出生时间，夏令时关闭。真太阳时使用出生地东经度数，例如东经 105°30′ 填 105.5。勿填写现居地经度。没有经度时可选择北京时间。公历生日支持 1901 年起。</p>
     <h3>2　核对本命盘</h3>
     <p>八字用立春和节令分年、月，紫微用正月初一分年，闰月十六起按次月排盘。晚子时日柱归当日。可填已有八字，用于对照两种排盘口径。修改资料需重新排盘。</p>
+    <p>点「查看本互变与爻辞」可单独读卦。点「排本命盘」后，再从「八字与岁运」查看四柱、不同流派的分歧和交运时刻，从「紫微叠盘」按星曜查看各层四化。两处新解读都可在生成模拟前查看，不改七步结果。</p>
+    <p>调候或爻辞未收录时会保留可查部分。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00，可指定时刻查看卦象。当天点「取此刻」会固定当前时分。切换时刻只用于对照，回到 12:00 后才可模拟。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
@@ -479,7 +481,7 @@
       <p class="caption">${c.lunar} · ${c.element}　命宫在${c.positions[0]}，身宫在${c.positions[1]}</p>
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
       <div class="options">${times}</div>${near}${c.warnings.map(w=>`<p class="warn">${w}</p>`).join('')}
-      <div class="read-tools"><button id="readBazi">八字与岁运</button><button id="viewChart">时间修正与十二宫 ↗</button></div>
+      <div class="read-tools"><button id="readBazi">八字与岁运</button><button id="readZiwei">紫微叠盘</button><button id="viewChart">时间修正与十二宫 ↗</button></div>
       <hr>
       <label class="version-choice">模拟规则
         <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
@@ -490,6 +492,7 @@
     $('ruleVersion').onchange=e=>{ version=e.target.value; renderChart() }
     $('demo').onclick=showDemo
     $('readBazi').onclick=()=>readPersonal(c,FolkBaziView)
+    $('readZiwei').onclick=()=>readPersonal(c,FolkZiweiView)
     $('viewChart').onclick=()=>!checkDay() && showChart(c)
     for(const btn of slot.querySelectorAll('.compare')) btn.onclick=()=>{
       if (btn.dataset.mode===c.mode || checkDay()) return

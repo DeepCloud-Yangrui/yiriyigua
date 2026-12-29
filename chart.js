@@ -19,6 +19,17 @@ const FolkChart = (() => {
   const seasons = {寅:'春',卯:'春',辰:'春',巳:'夏',午:'夏',未:'夏',申:'秋',酉:'秋',戌:'秋',亥:'冬',子:'冬',丑:'冬'}
   const sources = Object.freeze({bazi:'lunar-javascript 1.7.9',ziwei:'iztro 2.7.1'})
   const dayMs = 86400000
+  // iztro 的对象含函数，不写入要展示、复制的普通数据，随本次命盘一起释放。
+  const astrolabes = new WeakMap()
+
+  function astroForChart(chart) {
+    const saved = astrolabes.get(chart)
+    const t = chart?.times?.[chart.mode]
+    if (!saved || !t || chart.mode!==saved.mode || chart.gender!==saved.raw.gender ||
+        t.date!==saved.date || t.time!==saved.time || t.index!==saved.index)
+      throw Error('出生资料与原始命盘不一致，请重新排盘')
+    return saved.raw
+  }
 
   // A UTC container for local wall-clock fields. Never read the host's time zone.
   function moment(ms) {
@@ -113,8 +124,10 @@ const FolkChart = (() => {
     const palaces = a.palaces.map(p=>({
       name:p.name, branch:p.earthlyBranch, body:p.isBodyPalace, stars:p.majorStars.map(s=>s.name)
     }))
-    return {mode,times,gender:input.gender,pillars,ziweiPillars,warnings,sources,palaces,
+    const chart={mode,times,gender:input.gender,pillars,ziweiPillars,warnings,sources,palaces,
       positions:positionsFor(palaces),lunar:a.lunarDate,element:a.fiveElementsClass}
+    astrolabes.set(chart,{raw:a,mode,date:t.date,time:t.time,index:t.index})
+    return chart
   }
 
   function comparePillars(charts, reference) {
@@ -176,7 +189,7 @@ const FolkChart = (() => {
       support,drain,strength,supportElements,drainElements,pattern,patternCandidates,schools,activeSchool:activeKey,useful,avoid,day,dayAdjustment,
       rule:'本次解读采用'+active.name+'。修正版取数仅用扶抑法，调候、格局和日气仅供解读。计分为软件自定。'}
   }
-  return {birthTimes, chartFor, comparePillars, lunarAt, positionsFor, cycle, branches, baziAnalyze,
+  return {birthTimes, chartFor, astroForChart, comparePillars, lunarAt, positionsFor, cycle, branches, baziAnalyze,
     stemElements, branchElements, elements, generates, controls}
 })()
 if (typeof module !== 'undefined') module.exports = FolkChart

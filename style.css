@@ -240,3 +240,17 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
 #bzMethod small{margin-top:8px}
 #bzReading .read-tabs button{flex:1 0 auto;padding:9px}
 @media(max-width:410px){#bzReading .read-tabs button{padding:8px 5px;font-size:12px}}
+
+.zw-switch button{min-width:38px;flex:1 0 auto;padding:9px 8px}
+.zw-caption{padding:12px 0;color:var(--muted)}
+.zw-select{display:flex;align-items:center;gap:12px;margin:15px 0}
+.zw-select select{max-width:72%;flex:1}
+.zw-overlay{border-bottom:1px solid var(--border);padding:11px 0}
+.zw-overlay b{color:var(--pine);display:block}
+#zwPanel .rule-row p{margin:2px 0}
+#zwPanel>small,#zwLayer>small{margin-top:12px}
+@media(max-width:440px){
+  #zwReading .read-tabs{gap:4px}
+  .zw-switch button{padding:9px 6px;font-size:12px}
+  .zw-select select{padding:7px}
+}
