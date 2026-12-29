@@ -145,3 +145,14 @@ test('经典与修正版保持原时间法，不带入融合版的报数和观�
     assert.deepEqual(castContext(ctx),castTime(ctx))
   }
 })
+
+test('各融合版独立记录报数，手工卦和同卦异数无法借用',()=>{
+  for (const version of require('../rule-versions').fusionVersions){
+    const a=context({version,...numbers}), b=context({version,casting:'numbers',report:[32,16]})
+    const g=castContext(a)
+    assert.equal(readMeihua(g,b).status,'不可用')
+    const clock=context({version}), h=castContext(clock)
+    assert.equal(readMeihua(deriveGua(h.upper,h.lower,h.line),clock).status,'不可用')
+    assert.throws(()=>context({version,...numbers,external:{enabled:true,value:1}}))
+  }
+})

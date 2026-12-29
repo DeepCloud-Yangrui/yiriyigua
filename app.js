@@ -20,7 +20,7 @@
   const timeInput=$('readingTime')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
   const simulation=FolkSimulationView
-  const {defaultVersion}=FolkContext
+  const {defaultVersion,isFusion}=FolkContext
   let policy='combined'
   let today, target, clock, gua, personal, dateMode='daily', version=defaultVersion
 
@@ -83,6 +83,7 @@
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
     <p>历史示例固定用经典版。个人默认用融合版，核盘后可以在「模拟规则」中切回修正版或经典版。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
+    <p>手动选「融合版 1.1」时，调候首用只在四项并列、全组扶抑支持且无冲突时细分不同五行。核盘只显示本命关系，生成后点号码查看该步原组与最终组。切回「融合版 · fusion-1」可用同样的输入重新推演。</p>
     <p>在「看依据与出处」中展开解释，点击所引条目核对来源。顶部「典籍与规则」支持按卦爻、关键词和规则编号检索。全部解读在本地生成，关闭模拟也可以查看。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
@@ -344,11 +345,11 @@
   }
   simulation.bind(report=>{
     if (checkDay()) return
-    if(report) version='fusion-1'
+    if(report && !isFusion(version)) version=defaultVersion
     updateTarget()
   })
   function updateTarget() {
-    simulation.sync(version==='fusion-1')
+    simulation.sync(isFusion(version))
     target=null
     gua=null
     clock=null
@@ -421,7 +422,7 @@
 
   function signed(n) { return n<0?'−'+(-n):n>0?'+'+n:'0' }
   function describe(s,r) {
-    if(s.version==='fusion-1') return simulation.describe(s,r.readings)
+    if(isFusion(s.version)) return simulation.describe(s,r.readings)
     const head=s.zone+'第 '+s.step+' 次取数'
     const terms=[s.dateNumber,...s.pillars,s.palaceNumber,...s.terms]
     const m=s.modulation
@@ -442,7 +443,7 @@
   }
   function renderBalls(c,date,demo,now) {
     const selectedVersion=demo?'classic-1':version
-    const fusion=selectedVersion==='fusion-1'
+    const fusion=isFusion(selectedVersion)
     const context=fusion?contextFor(c):FolkContext.makeContext(c,date,{version:selectedVersion,dateMode:demo?'custom':dateMode},now)
     const r=derive(c,date,{version:selectedVersion,context})
     const title=demo?'历史示例':labels[dateMode]
@@ -479,10 +480,11 @@
       let check=''
       if(fusion) {
         try {
-          FolkReplay.replay(context,r.readings,r.steps,r.version)
+          FolkReplay.replay(context,r.readings,r.steps)
           check='<p>七步复算一致 · 已核对来源、剩余池与同序位置。</p>'
         } catch(e) {
-          return openDialog('复算未通过','<p>第 '+(Number(e.step)||1)+' 步记录不一致，请返回核盘重新生成。</p>')
+          renderChart()
+          return openDialog('复算未通过','<p>第 '+(Number(e.step)||1)+' 步记录不一致，已清除旧结果，请核对后重新生成。</p>')
         }
       }
       openDialog(title+' · '+r.version+' · 七步推演',check+castText(r.gua)+r.steps.map(s=>'<section class="record">'+describe(s,r)+'</section>').join(''))
@@ -514,11 +516,11 @@
     }
   }
 
-  function readPersonal(c,view) {
+  function readPersonal(c,view,prepared) {
     if (checkDay() || personal?.chart!==c || !clock) return
     try {
       const ctx=contextFor(c,false)
-      view.show(ctx,openDialog,policy)
+      view.show(ctx,openDialog,policy,prepared)
     } catch {
       openDialog('解读暂不可用','<p>无法核对本次排盘或所选时刻，请检查出生资料与测算时间。</p>')
     }
@@ -527,8 +529,10 @@
   function renderChart() {
     const {chart:c,choices,diffs}=personal
     const chosen=c.times[c.mode]
-    const fusion=version==='fusion-1'
+    const fusion=isFusion(version)
     const preview=!fusion && clock.time!=='12:00'
+    const upgrade=typeof FolkRuleVersions!=='undefined' && FolkRuleVersions.available('fusion-1.1') &&
+      typeof FolkReading!=='undefined' && typeof FolkReaderView!=='undefined'
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
     const near=chosen.near?`<p class="warn">接近${chosen.near.join('／')}时分界，请核对经度和生时。</p>`:''
@@ -555,7 +559,9 @@
         </select></label></div>
       <hr>
       <label class="version-choice">模拟规则
-        <select id="ruleVersion" autocomplete="off"><option value="fusion-1">融合版 · fusion-1</option><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
+        <select id="ruleVersion" autocomplete="off"><option value="fusion-1">融合版 · fusion-1</option>
+          <option value="fusion-1.1" ${upgrade?'':'disabled'}>融合版 1.1 · 首用细分${upgrade?'':'（不可用）'}</option>
+          <option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
       <p id="fusionReason" class="warn" role="status" hidden></p>
       <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':fusion?clock.time+' · 三术排序，仅作模拟':'仅作模拟'}</p>
@@ -563,17 +569,15 @@
     $('demo').disabled=!gua
     $('readBazi').disabled=typeof FolkBazi==='undefined'
     $('readZiwei').disabled=typeof FolkZiwei==='undefined'
-    $('readFusion').onclick=()=>readPersonal(c,FolkFusionView)
     $('fusionPolicy').value=policy
-    $('fusionPolicy').onchange=e=>{policy=e.target.value;renderChart()}
+    $('fusionPolicy').onchange=e=>{policy=e.target.value;updateTarget()}
     $('ruleVersion').value=version
     $('ruleVersion').onchange=e=>{
       version=e.target.value
-      if(version!=='fusion-1') simulation.reset()
+      if(!isFusion(version)) simulation.reset()
       updateTarget()
     }
     $('demo').onclick=showDemo
-    $('readBazi').onclick=()=>readPersonal(c,FolkBaziView)
     $('readZiwei').onclick=()=>readPersonal(c,FolkZiweiView)
     $('viewChart').onclick=()=>!checkDay() && showChart(c)
     for(const btn of slot.querySelectorAll('.compare')) btn.onclick=()=>{
@@ -584,16 +588,20 @@
     }
     const generate=$('generate')
     let unavailable=''
-    const previewContext=contextFor(c,false)
-    const previewReadings=FolkFusion.collect(previewContext)
-    attachReport(previewContext,previewReadings,[],policy)
-    if(fusion) {
-      try {
+    try {
+      const previewContext=contextFor(c,false)
+      const previewReadings=FolkFusion.collect(previewContext)
+      $('readFusion').onclick=()=>readPersonal(c,FolkFusionView,previewReadings)
+      $('readBazi').onclick=()=>readPersonal(c,FolkBaziView,previewReadings)
+      attachReport(previewContext,previewReadings,[],policy)
+      if(fusion) {
         contextFor(c)
         unavailable=FolkFusionView.state(previewReadings)
         if (unavailable && gua) unavailable+='如需模拟，可在「模拟规则」中选择修正版，回到 12:00 用时间起卦。'
       }
-      catch(e){ unavailable=e.message }
+    } catch(e) {
+      unavailable=e.message
+      if (!$('readFusion').onclick) $('readFusion').disabled=$('readBazi').disabled=true
     }
     $('fusionReason').textContent=unavailable
     $('fusionReason').hidden=!unavailable

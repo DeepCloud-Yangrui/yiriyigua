@@ -1,0 +1,11 @@
+{
+  "version": "fusion-1.1",
+  "revision": "choice-1",
+  "cases": [
+    {"id":"A","birth":"2000-08-16","time":"04:00","date":"2025-11-01","source":"qtbj.丙申","element":"水","category":"仅有制约","original":[18,28,3,23,13,2,7],"expected":[18,28,3,23,13,2,7]},
+    {"id":"B","birth":"2000-08-02","time":"16:00","date":"2025-11-01","source":"qtbj.壬未","element":"金","category":"仅有制约","original":[20,30,5,25,15,8,5],"expected":[20,30,5,25,15,8,5]},
+    {"id":"C","birth":"2000-08-16","time":"04:00","date":"2025-11-30","source":"qtbj.丙申","element":"水","category":"存在冲突","original":[18,28,3,23,13,8,7],"expected":[18,28,3,23,13,8,7]},
+    {"id":"D","birth":"2000-02-05","time":"12:00","date":"2025-11-01","source":"qtbj.癸寅","element":"金","original":[19,29,14,31,24,9,1],"expected":[19,29,4,31,34,9,4]},
+    {"id":"E","birth":"2000-08-01","time":"04:00","date":"2025-11-15","source":"qtbj.辛未","element":"水","original":[27,2,17,7,12,1,8],"expected":[27,2,17,7,12,11,1]}
+  ]
+}

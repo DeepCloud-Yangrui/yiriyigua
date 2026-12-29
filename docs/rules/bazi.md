@@ -1,6 +1,6 @@
 # 八字命局与岁运 · 解读 v1
 
-这部分只解释盘面。旧版七步继续走 `chart.js` 的 `baziAnalyze`，`bazi-facts.js`、`bazi-time.js` 和 `bazi.js` 不参与改号。关闭窗口可回到原排盘，选择经典版可复算历史流程。
+经典版和修正版继续走 `chart.js` 的 `baziAnalyze`。融合各版用令、地、势确定扶抑方向，调候的作用按下文版本区分。关闭窗口可回到原排盘，选择经典版可复算历史流程。
 
 ## 从哪里读
 
@@ -25,3 +25,7 @@
 - **样例 A**　庚辰、甲申、丙午、庚寅。月令申藏庚偏财、壬七杀、戊食神，庚透年、时。新扶抑偏弱，水为忌，调候取壬水，形成分歧。旧版土在扶抑列忌、格局列喜，作为对照保留。女命逆行，首运 2003-06-26 04:00。2025-11-01 午时按大运至流时依次为辛巳、乙巳、丙戌、甲戌、庚午。流日甲木只与本命扶抑喜忌对照，其他层不累加权重。
 
 运行 `node --test tests/bazi-*.test.cjs tests/climate.test.cjs tests/chart.test.cjs tests/context.test.cjs tests/core.test.cjs`，另用 `tests/browser.cjs` 核对界面切换和七步不变。
+
+## 1.1 的一次判断
+
+`schools.balance` 保留唯一有效方向。`schools.seasonal` 仍为解读。另将同向首用放在 `readings.climatePreference`，反向理由记入 `disagreements`，不混入三术冲突。[样例与反例](fusion-1.1.md)可核对何时真正改变了组。

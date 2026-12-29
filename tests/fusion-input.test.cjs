@@ -169,3 +169,41 @@ test('非启用流派资料不全不影响本命，跨术一方缺失不伪造�
     assert.ok(rows.some(f=>f.direction==='无法判断'))
   }
 })
+
+test('fusion-1.1 调候与扶抑相反时保留双方出处，三处取象都只采纳扶抑',()=>{
+  const r=collect(makeContext(core.birth,core.date,{version:'fusion-1.1'},now))
+  const preference=r.climatePreference
+  assert.deepEqual(preference.preferredElements,[])
+  assert.deepEqual(preference.disagreements.map(row=>row.element),['水'])
+  const [disagreement]=preference.disagreements
+  for (const id of ['bazi.balance','qtbj.丙申']) assert.ok(disagreement.sourceIds.includes(id),id)
+  assert.ok(disagreement.reason)
+  for (const item of [preference,disagreement]) {
+    assert.ok(item.factIds.length)
+    for (const path of item.factIds) assert.notEqual(path.split('.').reduce((v,k)=>v?.[k],r),undefined,path)
+  }
+  for (const [zone,step] of [['front',1],['back',6],['back',7]]) {
+    const rows=opinions(r,zone,step,'水')
+    assert.deepEqual(forSystem(rows,'bazi').map(f=>f.direction),['制约'])
+    const seasonal=rows.find(f=>f.sourceIds?.includes('qtbj.丙申'))
+    assert.deepEqual([seasonal.direction,seasonal.usage],['支持','仅作解读'])
+  }
+})
+
+test('fusion-1.1 扶抑相当、专旺待核和命盘缺失均暂停，调候不能替补',t=>{
+  const {deriveFusion}=require('../replay')
+  const ctx=(date,time)=>makeContext({date,time,gender:'女'},core.date,{version:'fusion-1.1'},now)
+  for (const [date,time,reason] of [['2000-01-01','12:00',/相当/],['1972-12-08','00:00',/专旺/]]) {
+    const input=ctx(date,time),r=collect(input)
+    const {balance,seasonal}=r.bazi.facts.schools
+    assert.match(balance.reason,reason)
+    assert.ok(seasonal.favor.length)
+    assert.deepEqual(r.missing,['bazi'])
+    assert.deepEqual(directions(r,seasonal.favor[0],'bazi'),['无法判断'])
+    assert.throws(()=>deriveFusion(input),/资料|不足|暂停|未能/)
+  }
+  t.mock.method(require('../bazi'),'buildBazi',()=>{throw Error('模拟缺失')})
+  const input=ctx('2000-02-05','12:00')
+  assert.deepEqual(collect(input).missing,['bazi'])
+  assert.throws(()=>deriveFusion(input),/资料|不足|暂停|未能/)
+})

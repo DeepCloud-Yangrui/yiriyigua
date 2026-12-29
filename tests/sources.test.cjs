@@ -48,7 +48,20 @@ test('有规则无出处时能指出缺口。每条记录有复核状态、具�
   const count=status=>rows.filter(e=>e.review===status).length
   assert.deepEqual(stats(),{total:rows.length,reviewed:count('已核对'),software:count('软件约定'),
     missing:count('未收录'),rules:rules.size})
-  assert.deepEqual(stats(),{total:570,reviewed:526,software:44,missing:0,rules:62})
+  const historical=rows.slice(0,570)
+  assert.equal(historical.filter(e=>e.review==='已核对').length,526)
+  assert.equal(historical.filter(e=>e.review==='软件约定').length,44)
+  const oldRules=new Set(historical.flatMap(e=>e.ruleIds).filter(id=>!id.startsWith('climate-')))
+  assert.equal(oldRules.size,62)
+  assert.equal(stats().missing,0)
+  for (const version of require('../rule-versions').fusionVersions.slice(1)) {
+    const linked=forRule(version)
+    assert.ok(linked.includes(lookupSource(version)))
+    assert.ok(linked.every(e=>e.review==='软件约定'))
+    for (const entry of rows.filter(e=>e.version===version)) assert.ok(linked.includes(entry))
+  }
+  assert.equal(forRule('climate-choice').filter(e=>e.id.startsWith('qtbj.')).length,120)
+  assert.ok(forRule('climate-choice').includes(lookupSource('bazi.balance')))
   assert.ok(Object.isFrozen(rows) && Object.isFrozen(stats()) && Object.isFrozen(forRule('meihua.line')))
   for (const version of ['classic-1','core-2.1','fusion-1']) {
     const linked=forRule(version)

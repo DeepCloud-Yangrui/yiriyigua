@@ -110,7 +110,7 @@ const FolkCatalog = (() => {
     '按柱位查五合、六合、三合、三会及冲刑害破，合会只记合而未化。三合缺一而有旺支记半合，自刑须不同柱，共用柱位的相反关系并列。')
   software('bazi.balance','令、地、势与本命扶抑',school,'bazi.js#strengthOf',
     '月支本气、其余三支根气、日干外三干各判断一次。偏弱喜生扶，偏旺喜泄耗克，平分或特殊格局待核。与修正版计分分开。',
-    ['bazi.strength','bazi.balance','fusion-bazi'])
+    ['bazi.strength','bazi.balance','fusion-bazi','climate-choice','climate-refine'])
   software('bazi.structure','格局候选',school,'bazi.js#patternOf',
     '由月令本气查透干、同干根和月支冲刑害破。条件不足时不定格，避免把候选当成喜忌。')
   software('bazi.bridge','明干通关路径',school,'bazi.js#bridgesOf',
@@ -118,7 +118,7 @@ const FolkCatalog = (() => {
   const climates=sources.climateEntries()
   if (climates.length===120) {
     software('bazi.seasonal','调候条目如何使用','调候索引 v2','bazi.js#climateOf',
-      '按出生日干和节令月支查原段。首用、并用和分条件取用分别标明。未列的五行保留未定，调候只供对照，不参与融合排序。')
+      '按出生日干和节令月支查原段。首用、并用和分条件取用分别标明。未列的五行保留未定。原融合版只对照，后续版本按各自的并列细分规则核对。')
   } else {
     add({id:'bazi.seasonal',kind:'待核对',book:'《穷通宝鉴》',chapter:'十干分论',locator:'日干与节令月组合',
       title:'调候资料不完整',version:school,license:local,usedAt:'bazi.js#climateOf',review:'未收录',
@@ -128,7 +128,7 @@ const FolkCatalog = (() => {
     add({id,title:'调候 · '+title,kind:'典籍依据',book:'《穷通宝鉴》',chapter,locator,
       usedAt:'bazi.js#climateOf',license:ancient,meaning:reason,
       version:'维基文库简体 · 修订 2294674'+(id==='qtbj.乙丑'?' · 月题参校古籍典藏《十二月乙木》':''),
-      quote:id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',ruleIds:['bazi.seasonal','fusion-bazi']})
+      quote:id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',ruleIds:['bazi.seasonal','fusion-bazi','climate-choice','climate-refine']})
   }
   library('bazi.yun','起运与大运干支',lunar,'EightChar.getYun / getStartSolar / getDaYun',
     'bazi-time.js#yunAt','从原始北京时间按性别取起运法一。首运用库的起始时刻，大运干支按序读取。',['bazi.timeline'])
@@ -205,6 +205,13 @@ const FolkCatalog = (() => {
     '外应文字仅作解读。单独启用的整数只在同序组内参与偏移。报数起卦禁用该项，避免重复用数。')
   software('fusion-step','同序组内定位',fusion,'replay.js#takeStep',
     '取最高可用组，按数值升序。以动爻位减一、区内步号减一及外应偏移之和除以组长，余数加一定位，避免越过更高等级。')
+
+  software('fusion-1.1','融合版 1.1 · 首用细分','fusion-1.1','rule-versions.js#getRulePack',
+    '原四列顺序不变。调候只能在并列组内细分一次，旧版按各自版本复算。')
+  software('climate-choice','首用与扶抑同向','fusion-1.1','climate-choice.js#climatePreference',
+    '核对出生日干与月支，只取单一明确的首用天干。并用、分用和分歧保留解读。',['climate-choice','fusion-1.1'])
+  software('climate-refine','最高同序组内细分','fusion-1.1','climate-choice.js#refineTopGroup',
+    '最高组全体无冲突、扶抑都支持且有多个五行，才在同组内保留优先五行。空组和全组命中均保持原组。',['climate-refine','fusion-1.1'])
 
   for (const entries of byRule.values()) Object.freeze(entries)
   const all=Object.freeze([...byId.values()])

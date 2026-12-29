@@ -100,3 +100,13 @@ for(const f of [classic,core]) {
     })
   })
 }
+
+test('新版显式指定且不可偷换上下文，不改变历史默认入口',()=>{
+  const {makeContext}=require('../context')
+  for (const version of require('../rule-versions').fusionVersions.slice(1)){
+    const context=makeContext(chart,date,{version})
+    assert.equal(derive(chart,date,{context}).version,version)
+    assert.throws(()=>derive(chart,date,{context,version:'fusion-1'}),/不一致/)
+    assert.equal(derive(chart,date).version,'fusion-1')
+  }
+})

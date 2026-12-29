@@ -3,6 +3,7 @@
 const FolkReading = (() => {
   const node=typeof module!=='undefined' && module.exports
   const {trigrams}=node?require('./meihua'):(typeof FolkMeihua==='undefined'?{}:FolkMeihua)
+  const {isFusion}=node?require('./context'):(typeof FolkContext==='undefined'?{}:FolkContext)
   const labels={meihua:'梅花',bazi:'八字',ziwei:'紫微'}
   const trigram=n=>trigrams[n-1]
   const facts=reading=>reading?.status==='不可用'?null:reading?.facts
@@ -73,11 +74,40 @@ const FolkReading = (() => {
     return '紫微分本命与流日两层看。'+comparison+'。'
   }
 
+  // 核盘、对照与报告共用本命意见。此处没有七步，也不预判哪一步会采用首用。
+  function climateNote(readings) {
+    const p=readings?.climatePreference
+    if (!p || p.version!==readings.ctx.version) return []
+    const balance=facts(readings.bazi)?.schools?.balance
+    const direction=balance?.favor.length || balance?.avoid.length?
+      '支持'+(balance.favor.join('、')||'未定')+'，制约'+(balance.avoid.join('、')||'未定'):'无法判断'
+    return ['扶抑方向　'+direction+'。',p.reason]
+  }
+
+  // 只展示记录的同池对照值，不把它当成另一版本独立推演的结果。
+  function refinementLines(s) {
+    const r=s.refinement
+    const pad=n=>String(n).padStart(2,'0')
+    const group=values=>values.map(pad).join(' ')
+    return [
+      (r.changed?'本步采用':'本步未采用')+'调候首用。'+r.reason,
+      '细分前　'+group(r.originalGroup)+'。原组第 '+r.originalIndex+' 位，取 '+pad(r.originalValue)+'。',
+      '细分后　'+group(r.finalGroup)+'。最终位置第 '+s.index+' 位，取 '+pad(s.value)+'。'+
+        (r.changed && !r.valueChanged?'组已缩小，取值不变。':'')
+    ]
+  }
+
   function differences(readings,decisions) {
     const b=facts(readings.bazi), z=facts(readings.ziwei)
     const ids=[], paragraphs=[baziText(b,ids)+ziweiText(z,ids)]
     const seasonal=b?.schools?.seasonal
-    if (seasonal?.sourceId?.startsWith('qtbj.')) {
+    const note=climateNote(readings)
+    if (note.length) {
+      const pref=readings.climatePreference
+      paragraphs.push(...note)
+      if (seasonal?.sourceId?.startsWith('qtbj.')) paragraphs.push('条文线索　'+seasonal.reason)
+      ids.push(pref.ruleId,...pref.sourceIds)
+    } else if (seasonal?.sourceId?.startsWith('qtbj.')) {
       paragraphs.push('调候参考　'+seasonal.reason+'此项只供对照。')
       ids.push(seasonal.sourceId)
     }
@@ -120,13 +150,16 @@ const FolkReading = (() => {
     const first=steps?.[0]
     if (!first) return section('映射',['本次未生成模拟号码，五行对照只供解读。'])
     const {version}=first
+    const fusion=isFusion?.(version)
+    const refined=fusion && version!=='fusion-1'
     if (readings.ctx?.version!==version || steps.length!==7 ||
         steps.some((s,i)=>s?.version!==version || s.ordinal!==i+1) ||
-        !['classic-1','core-2.1','fusion-1'].includes(version))
+        (!fusion && !['classic-1','core-2.1'].includes(version)) ||
+        (refined && (readings.climatePreference?.version!==version || steps.some(s=>!s.refinement))))
       return section('映射',['七步记录不完整或版本不一致，暂不解释取数。'])
     const ids=[version,...steps.map(s=>s.sourceId)]
     const paragraphs=[]
-    if (version==='fusion-1') {
+    if (fusion) {
       const {policy}=first.decision
       const primary=policy==='combined'?'':labels[policy]+'的意见、'
       paragraphs.push('融合版按尾数对应五行，依次看融合类别、'+primary+'当步取象和流日。'+
@@ -134,7 +167,14 @@ const FolkReading = (() => {
         (first.offset?'动爻、区内步号与外应偏移':'动爻与区内步号')+'只在最前的同序组内确定位置。')
       ids.push('mapping-hetu','mapping-tail','mapping-rank',first.spec.sourceId)
       if (first.offset) ids.push('mapping-offset')
-      for (const s of [first,steps[5]]) {
+      if (refined) {
+        paragraphs.push('调候首用只在四列完全并列的最高组内细分，不增加八字意见。每步的细分前后使用同一个剩余池，下一步只移除本次实际取出值。')
+        for (const s of steps) {
+          const r=s.refinement
+          paragraphs.push('第 '+s.ordinal+' 步 · '+s.zone+' · '+s.stage+'。'+refinementLines(s).join(''))
+          ids.push(r.ruleId,...r.sourceIds)
+        }
+      } else for (const s of [first,steps[5]]) {
         paragraphs.push(s.zone+'第一步，'+s.numberElement+'归为'+s.selectionReason+
           (s.decision.conflicts.length?s.decision.conflicts.join(''):s.decision.reason))
       }
@@ -214,6 +254,6 @@ const FolkReading = (() => {
     return {begin,finish,clear}
   }
 
-  return {explain,createPreview}
+  return {explain,createPreview,climateNote,refinementLines}
 })()
 if (typeof module!=='undefined') module.exports=FolkReading

@@ -2,6 +2,7 @@
 
 const FolkBazi = (() => {
   const node = typeof module !== 'undefined' && module.exports
+  const {isFusion}=node?require('./context'):FolkContext
   const {buildBazi} = node ? require('./bazi-facts') : FolkBaziFacts
   const {readTimeline} = node ? require('./bazi-time') : FolkBaziTime
   const {climate} = node ? require('./sources') : FolkSources
@@ -76,7 +77,7 @@ const FolkBazi = (() => {
       factIds:['natal.dayStem',...pillars.map(path)]}
   }
 
-  function climateOf({dayStem,monthBranch}) {
+  function climateOf({dayStem,monthBranch},refining) {
     const entry=climate(dayStem,monthBranch)
     const factIds=['natal.dayStem','natal.monthBranch']
     if (!entry) return {reason:dayStem+'日'+monthBranch+'月的调候条目尚未核对，保留未定。',
@@ -85,7 +86,7 @@ const FolkBazi = (() => {
       favor:entry.favor,avoid:entry.avoid,details:[
         entry.stems ? (entry.stems.length>1?'并用':'首用')+'天干　'+[...entry.stems].join('、')+'。未列的五行保留未定。'
           :'本条按条件取用，仅凭日干和月支不能定喜忌。',
-        '段号按季篇内的正文计算，略过命例表。调候只供对照，不参与融合排序。'
+        '段号按季篇内的正文计算，略过命例表。'+(refining?'调候不另投票，符合本版条件时只细分最高并列组。':'调候只供对照，不参与融合排序。')
       ]}
   }
 
@@ -161,7 +162,7 @@ const FolkBazi = (() => {
     return Object.keys(expected).every(k=>matches(value[k],expected[k]))
   }
 
-  function assessNatal(natal,school='balance') {
+  function assessNatal(natal,school='balance',refining=false) {
     if (typeof school!=='string' || !Object.hasOwn(names,school)) throw Error('八字流派无效')
     try {
       if (!matches(natal,buildBazi(natal?.chart))) throw Error('本命资料与四柱不符，请重新排盘。')
@@ -169,7 +170,7 @@ const FolkBazi = (() => {
       return {facts:{},findings:[],warnings:[error.message],status:'不可用'}
     }
     const strength=strengthOf(natal)
-    const methods={balance:balanceOfNatal(natal,strength),seasonal:climateOf(natal),
+    const methods={balance:balanceOfNatal(natal,strength),seasonal:climateOf(natal,refining),
       structure:patternOf(natal),bridge:bridgesOf(natal)}
     const warnings=[]
     if (!methods.seasonal.sourceId) warnings.push(methods.seasonal.reason)
@@ -186,7 +187,8 @@ const FolkBazi = (() => {
   }
 
   function readBaziAt(natal,ctx,school='balance') {
-    const reading=assessNatal(natal,school)
+    const fusion=isFusion(ctx.version)
+    const reading=assessNatal(natal,school,fusion && ctx.version!=='fusion-1')
     if (reading.status==='不可用') return reading
     const timeline=readTimeline(natal,ctx)
     const facts={...reading.facts,...timeline.facts,timelineStatus:timeline.status,
@@ -198,7 +200,6 @@ const FolkBazi = (() => {
       const element=day.element
       const direction=directionOf(facts.schools.balance,element)
       const relation={支持:'扶抑列喜',制约:'扶抑列忌',无法判断:'扶抑未定'}[direction]
-      const fusion=ctx.version==='fusion-1'
       const reason='流日天干'+day.stem+'属'+element+'，本命'+relation+'。'+(fusion
         ?'融合版只在无冲突且前三项同序时，用流日细分顺序。'
         :'仅作同序参考，不改七步结果。')

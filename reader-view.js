@@ -73,6 +73,21 @@ const FolkReaderView=(()=>{
     else { update();search.focus() }
   }
 
+  function climateNote(readings,stepReason) {
+    const lines=FolkReading.climateNote(readings).filter(line=>line!==stepReason)
+    if(!lines.length) return ''
+    return '<aside class="climate-note">'+lines.map(line=>'<p>'+escape(line)+'</p>').join('')+'</aside>'
+  }
+
+  function refinementSummary(steps) {
+    const changed=steps.filter(s=>s.refinement.changed)
+    if (!changed.length) return '七步均未采用首用细分。点号码可查看原因。'
+    const ordinals=rows=>'第 '+rows.map(s=>s.ordinal).join('、')+' 步'
+    const same=changed.filter(s=>!s.refinement.valueChanged)
+    return ordinals(changed)+'采用首用细分。'+(same.length?
+      ordinals(same)+'的组已缩小，取值不变。':'这些步骤与各自原组相比，取值均有变化。')
+  }
+
   function present(report,ctx,open) {
     open('本次解读 · '+ctx.time,`<section id="localReading" class="read-section">
       <p>${escape(report.summary)}</p>
@@ -112,10 +127,19 @@ const FolkReaderView=(()=>{
       const report=FolkReading.explain(readings,decisions,steps,FolkCatalog)
       wrap.innerHTML='<p id="readingSummary"></p><button class="link" id="readReport">看依据与出处 ↗</button>'
       $('readingSummary').textContent=report.summary
+      if (readings.climatePreference) {
+        if (!steps.length) wrap.insertAdjacentHTML('beforeend',climateNote(readings))
+        else {
+          const summary=document.createElement('p')
+          summary.className='climate-summary'
+          summary.textContent=refinementSummary(steps)
+          wrap.append(summary)
+        }
+      }
       $('readReport').onclick=()=>present(report,ctx,open)
     } catch {
       wrap.textContent='本次解读资料不足，仍可查看已有排盘和推演。'
     }
   }
-  return {library,attach}
+  return {library,attach,climateNote}
 })()

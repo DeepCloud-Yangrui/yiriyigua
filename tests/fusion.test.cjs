@@ -117,3 +117,50 @@ test('不能将不同候选五行当成对同一问题的意见',()=>{
   assert.throws(()=>resolveOpinions([first,second]),/候选|五行/)
   assert.equal(resolveOpinions([first,{...second,usage:'仅作解读'}]).category,'单方支持')
 })
+
+test('fusion-1.1 A、B、C 八字分歧不改变类别，原有跨术冲突仍然生效',()=>{
+  const {cases}=require('./fixtures/fusion-1.json')
+  const expected=[['水','仅有制约','中性'],['金','仅有制约','无法判断'],['水','存在冲突','支持']]
+  for (const [i,{birth,target}] of cases.entries()) {
+    const [element,category,ziwei]=expected[i]
+    const input=makeContext({...birth,gender:'女'},target,{version:'fusion-1.1'},Date.UTC(2026,11,29))
+    const r=collect(input)
+    assert.deepEqual(r.climatePreference.disagreements.map(d=>d.element),[element])
+    const rows=opinions(r,'front',1,element)
+    const links=crossLinks(r)
+    const seasonal=rows.find(f=>f.sourceIds?.includes(r.bazi.facts.schools.seasonal.sourceId))
+    for (const policy of ['combined','bazi']) {
+      const decision=resolveOpinions([...links,...rows],policy)
+      assert.equal(decision.category,category)
+      assert.deepEqual(decision.directions,{meihua:'中性',bazi:'制约',ziwei})
+      assert.equal(decision.conflicts.length,i===2?1:0)
+      if (i===2) assert.match(decision.conflicts[0],/紫微.*支持.*八字.*制约/)
+      for (const record of [seasonal,...links]) {
+        assert.ok(decision.ignored.some(i=>i.finding===record && /解读/.test(i.reason)))
+      }
+    }
+  }
+})
+
+test('fusion-1.1 同向首用重复展示和跨术转述不增加支持票，倒序输入结论相同',()=>{
+  const birth={date:'2000-02-05',time:'12:00',gender:'女'}
+  const r=collect(makeContext(birth,'2025-11-01',{version:'fusion-1.1'},Date.UTC(2026,11,29)))
+  assert.deepEqual(r.climatePreference.preferredElements,['金'])
+  const rows=opinions(r,'front',1,'金')
+  const original=rows.find(f=>f.system==='bazi' && f.usage==='参与计算')
+  const repeated={...original,id:'copy',originId:'repeated',factIds:original.factIds.toReversed()}
+  const quote={...repeated,id:'quote',system:'meihua',ruleId:'meihua.quote'}
+  const all=[...rows,...crossLinks(r),repeated,quote]
+  const before=resolveOpinions(rows)
+  assert.equal(before.category,'单方支持')
+  for (const policy of ['combined','bazi']) {
+    const after=resolveOpinions(all,policy)
+    assert.deepEqual(after,resolveOpinions(all.toReversed(),policy))
+    assert.deepEqual(after.directions,before.directions)
+    assert.equal(after.category,before.category)
+    assert.equal(after.groups.length,before.groups.length)
+    assert.equal(after.groups.filter(g=>g.representative.direction==='支持').length,1)
+    for (const row of [repeated,quote])
+      assert.ok(after.ignored.some(i=>i.finding===row && /同源/.test(i.reason)))
+  }
+})

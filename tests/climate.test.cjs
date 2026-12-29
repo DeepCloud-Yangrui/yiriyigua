@@ -72,11 +72,12 @@ test('异文、分段和合论分别保留依据，不能将同篇相邻月径�
   assert.equal(climate('戊','寅').paragraphs[0],climate('戊','辰').paragraphs[0])
 })
 
-test('全年逐日排盘覆盖全部月令组合，移除调候不改变三个分区参照的裁决',()=>{
+test('fusion-1 全年 366 天逐日排盘，移除调候不改变 1,800 次三术裁决',()=>{
   const {chartFor}=require('../chart')
   const {makeContext}=require('../context')
   const {collect,opinions,resolveOpinions}=require('../fusion')
   const seen=new Set()
+  let comparisons=0
   const now=Date.UTC(2026,11,29)
   for(let day=1;day<=366;day++){
     const date=new Date(Date.UTC(2000,0,day)).toISOString().slice(0,10)
@@ -85,7 +86,8 @@ test('全年逐日排盘覆盖全部月令组合，移除调候不改变三个�
     assert.equal(assessNatal(buildBazi(chart)).facts.schools.seasonal.sourceId,'qtbj.'+key)
     if(seen.has(key)) continue
     seen.add(key)
-    const readings=collect(makeContext(chart,'2025-11-01',{},now))
+    const readings=collect(makeContext(chart,'2025-11-01',{version:'fusion-1'},now))
+    assert.equal('climatePreference' in readings,false)
     const facts=readings.bazi.facts
     const stripped={...readings,bazi:{...readings.bazi,
       facts:{...facts,schools:{...facts.schools,seasonal:null}}}}
@@ -94,9 +96,11 @@ test('全年逐日排盘覆盖全部月令组合，移除调候不改变三个�
       const before=check(readings),after=check(stripped)
       assert.equal(before.category,after.category,key)
       assert.deepEqual(before.directions,after.directions,key)
+      comparisons++
     }
   }
   assert.equal(seen.size,120)
+  assert.equal(comparisons,1800)
 })
 
 test('逐项核对文档内的日干、季篇、段号、取用和释义，避免改表漏改说明',()=>{

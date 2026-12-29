@@ -60,6 +60,14 @@ const FolkFusionInput = (() => {
       return z.readZiweiAt(z.buildZiwei(ctx.chart,ctx),ctx)
     },f=>wealthView(f) && layer(f,'daily')?.mutagens?.length===4,
     '本命财帛三方四正或流日四化资料不足。')
+    const registry=node?require('./rule-versions'):
+      (typeof FolkRuleVersions==='undefined'?null:FolkRuleVersions)
+    if (registry?.isFusion(ctx.version) && ctx.version!=='fusion-1') {
+      const pack=registry.getRulePack(ctx.version)
+      if (!registry.available(ctx.version)) throw Error('缺少本版执行模块，请切回可用版本')
+      const choice=node?require('./climate-choice'):FolkClimateChoice
+      readings.climatePreference=choice.climatePreference(readings,pack)
+    }
     return readings
   }
 

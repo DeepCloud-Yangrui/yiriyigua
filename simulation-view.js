@@ -46,7 +46,7 @@ const FolkSimulationView=(()=>{
     }
   }
   function options(version,policy) {
-    if(version!=='fusion-1') return {}
+    if(!FolkContext.isFusion(version)) return {}
     const enabled=$('externalOn').checked && $('useOffset').checked
     return {policy,casting:mode(),report:mode()==='numbers'?[$('reportUpper').value,$('reportLower').value]:null,
       external:{text:$('externalText').value,time:observed,enabled,value:enabled?$('externalValue').value:null}}
@@ -80,8 +80,23 @@ const FolkSimulationView=(()=>{
     // 观察是用户原文，只能以文本节点显示，不能进入 HTML 或档案。
     if(target && ctx.external?.text) target.textContent=ctx.external.time+'　'+ctx.external.text
   }
+  function refinement(s,r,chosen) {
+    const f=s.refinement
+    const [status,original,final]=FolkReading.refinementLines(s)
+    const primary=r.ctx.policy==='combined'?'综合不分主次':names[r.ctx.policy]+chosen.decision.directions[r.ctx.policy]
+    const day=['在前','居中','在后'][chosen.keys[3]]
+    return `${FolkReaderView.climateNote(r,f.reason)}
+      <p>原组四列同序　融合类别「${chosen.decision.category}」，主术方向「${primary}」，当步取象${chosen.keys[2]?'不同':'相同'}，流日细分${day}。</p>
+      <div class="refinement" data-changed="${f.changed}"><b>${status}</b>
+        <p>${original}</p><p>${final}</p></div>
+      <details><summary>核对调候规则与事实</summary>
+        <small>${f.ruleId} · ${f.revision} · ${f.reasonCode}</small>
+        <small>${f.sourceIds.join('、')}</small><small>${f.factIds.join('、')}</small>
+      </details>`
+  }
   function describe(s,r) {
-    const rows=s.ranked.map(item=>`<div class="option-row"><b>${pad(item.value)} · ${item.element}</b>　${item.decision.category}
+    const keys=item=>s.refinement?'<small>原四列　'+item.keys.join(' / ')+' · 扶抑'+item.decision.directions.bazi+'。'+item.dayReason+'</small>':''
+    const rows=s.ranked.map(item=>`<div class="option-row"><b>${pad(item.value)} · ${item.element}</b>　${item.decision.category}${keys(item)}
       <small>${item.keys[2]?'与当步卦不同':'同当步卦'} · ${item.value===s.value?'本步取出':item.skipReason}</small></div>`).join('')
     const chosen=s.ranked.find(x=>x.value===s.value)
     const source=chosen.sourceId==='mapping-hetu'?'河图本数':'软件按河图延伸的尾数'
@@ -89,14 +104,15 @@ const FolkSimulationView=(()=>{
     return `<section class="fusion-step" data-step-id="${s.id}">
       <div class="trace-title"><b>${pad(s.value)} 的由来</b><span>${s.zone}第 ${s.step} 次 · 第 ${s.ordinal} 步</span></div>
       <h3>${s.stage} · ${s.trigramName}${s.element}</h3><p>${s.spec.reason}</p>
-      <p>${s.zone}剩余 ${s.poolLength} 个，最高同序组有 ${s.group.length} 个。</p>
+      ${s.refinement?refinement(s,r,chosen):''}
+      <p>${s.zone}剩余 ${s.poolLength} 个，${s.refinement?'最终组':'最高同序组'}有 ${s.group.length} 个。</p>
       <div class="same">${s.group.map(v=>v===s.value?`<b>${pad(v)}</b>`:`<span>${pad(v)}</span>`).join('')}</div>
       <p>动爻 ${s.line}，区内第 ${s.step} 步，外应偏移 ${s.offset}。<br>1 ＋（${s.line} − 1 ＋ ${s.step} − 1 ＋ ${s.offset}）除以 ${s.group.length} 的余数，取第 ${s.index} 位。</p>
       <p>${pad(s.value)} 按${source}属${s.numberElement}。本步${chosen.keys[2]?'不匹配':'匹配'}卦五行，列为${s.decision.category}。</p>
       <small>${primary}。${chosen.dayReason}</small>
-      <details><summary>本轮排序变化与未取原因</summary><p>${s.changeReason}</p>${rows}</details>
+      <details><summary>本轮排序变化与未取原因</summary><p>${s.changeReason}</p>${s.refinement?'<small>原四列依次为融合类别、主术方向、当步取象、流日细分。各列数字越小越靠前，四列相同才并列。</small>':''}${rows}</details>
       ${FolkFusionView.explain(s.decision,s.numberElement,'all',r)}
-      <small>按类别、主术、当步卦五行、流日依次比较。调候、跨术关系与原文只作解释。</small>
+      <small>按类别、主术、当步卦五行、流日依次比较。${s.refinement?'调候首用只在原组内细分，八字仍按扶抑给出一个方向。':'调候、跨术关系与原文只作解释。'}</small>
     </section>`
   }
   return {bind,reset,sync,options,formula,describe,paths,fillNote}

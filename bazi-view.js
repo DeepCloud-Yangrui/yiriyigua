@@ -59,15 +59,17 @@ const FolkBaziView=(()=>{
       <small>按出生北京时间交节起运，目标按北京时间。${y?`${y.source} · 起运参数 ${y.yunSect}，日柱参数 ${y.daySect}。`:''}流日只与扶抑喜忌对照。</small>`
   }
 
-  function show(ctx,open) {
-    const n=FolkBazi.buildBazi(ctx.chart)
-    const r=FolkBazi.readBaziAt(n,ctx,'balance')
-    const f=r.facts
+  function show(ctx,open,policy,prepared) {
+    const readings=prepared||FolkFusion.collect(ctx)
+    const r=readings.bazi
+    const f=r?.facts
+    const n=f?.natal
+    if (!n) return open('八字',lines(r?.warnings||['八字资料不足。']))
     const title='八字 · '+n.dayStem+n.dayElement+'日主'
-    if (!f.natal) return open(title,lines(r.warnings))
     open(title,`<section class="read-section" id="bzReading">
       <p>日主 ${n.dayStem}${n.dayElement}　月令 ${n.monthBranch}${n.monthElement} · ${ctx.mode==='clock'?'北京时间':'真太阳时'}</p>
-      <small>测算　${ctx.date} ${ctx.time} 北京时间 · ${ctx.version==='fusion-1'?'融合版采用扶抑，流日可细分同序候选':'本页判断仅作解读'}</small>
+      <small>测算　${ctx.date} ${ctx.time} 北京时间 · ${FolkContext.isFusion(ctx.version)?'融合版采用扶抑，流日可细分同序候选':'本页判断仅作解读'}</small>
+      ${readings.climatePreference?FolkReaderView.climateNote(readings):''}
       <div class="read-tabs" role="group" aria-label="八字解读">
        <button data-bazi="natal" aria-pressed="true">命局</button><button data-bazi="schools" aria-pressed="false">旺衰与喜忌</button><button data-bazi="time" aria-pressed="false">大运与流日</button>
       </div><div id="bzPanel">${pillars(n)}</div></section>`)

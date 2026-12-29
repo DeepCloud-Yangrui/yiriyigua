@@ -4,7 +4,7 @@ const FolkMeihua = (() => {
   const node = typeof module !== 'undefined' && module.exports
   const C = node ? require('./chart') : FolkChart
   const {wrap,relationOf} = node ? require('./elements') : FolkElements
-  const {targetTime,castingOptions} = node ? require('./context') : FolkContext
+  const {targetTime,castingOptions,isFusion} = node ? require('./context') : FolkContext
   const sources = node ? require('./sources') : FolkSources
   const trigrams = '乾兑离震巽坎艮坤'
   const images = '天泽火雷风水山地'
@@ -156,7 +156,7 @@ const FolkMeihua = (() => {
       // 既有的独立六爻解读允许手工输入。融合版须核对完整起卦来源，
       // 两组报数即便卦爻相同也不能相互替换。
       const options=castingOptions(ctx)
-      const manual=ctx.version!=='fusion-1' && options.casting==='time' &&
+      const manual=!isFusion(ctx.version) && options.casting==='time' &&
         input?.date===undefined && input?.time===undefined
       gua=manual?deriveGua(input?.upper,input?.lower,input?.line,input?.policy):castAt(clock,lunar,options)
       if (input?.casting!==gua.casting || !matchesGua(input,gua))

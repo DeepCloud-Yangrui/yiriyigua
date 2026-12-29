@@ -301,6 +301,16 @@ dialog .close{font-size:25px;width:36px;height:36px;background:#f3f3ee;border-ra
 #reportPanel{margin:14px 0;padding:12px 14px;background:#f0f4ee;border-radius:10px;font:14px/1.8 var(--serif);color:var(--pine);overflow-wrap:anywhere}
 #reportPanel .link{margin-top:4px;font:500 13px/1.6 "Microsoft YaHei",sans-serif}
 #reportPanel:empty{display:none}
+
+/* 首用细分与原组对照 */
+.version-choice select{min-width:0;max-width:calc(100% - 68px)}
+.climate-note,.refinement{margin:10px 0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.climate-note{background:#f7f1e4;color:#6b452b}
+.climate-note p:first-child{font-weight:600}
+.climate-summary{border-top:1px solid var(--border);margin-top:8px;padding-top:8px;font-size:13px}
+.refinement{background:#fff;color:#40544b;font-variant-numeric:tabular-nums}
+.refinement[data-changed="true"]{border-left:3px solid var(--pine);color:var(--pine)}
+.refinement p{margin-top:5px}
 .book-filters,.book-nav,.source-pills{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}
 .book-filters input[type=search]{flex:1 1 140px;margin:0;min-width:0;padding:7px;font-size:13px}
 .book-filters select{font-size:13px;padding:9px 6px}
