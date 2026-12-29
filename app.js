@@ -26,11 +26,16 @@
   function openDialog(title,html) {
     $('dialogTitle').textContent=title
     $('dialogBody').innerHTML=html
-    modal.showModal()
+    if(!modal.open) modal.showModal()
     modal.scrollTop=0
   }
   modal.querySelector('.close').onclick=()=>modal.close()
-  modal.addEventListener('close',()=>{ $('dialogBody').replaceChildren() })
+  function clearDialog(){
+    $('dialogBody').replaceChildren()
+    $('dialogTitle').textContent=''
+  }
+  modal.addEventListener('close',()=>{if(!modal.open)clearDialog()})
+  $('sourceBtn').onclick=()=>FolkReaderView.library(openDialog)
   function symbol(lines,line) {
     return '<span class="hex" aria-hidden="true">'+lines.map((v,i)=>
       '<i class="'+(v?'yang':'yin')+(line===i+1?' moving':'')+'"></i>').join('')+'</span>'
@@ -70,13 +75,14 @@
     <p>填写东八区公历出生时间，夏令时关闭。真太阳时使用出生地东经度数，例如东经 105°30′ 填 105.5。勿填写现居地经度。没有经度时可选择北京时间。公历生日支持 1901 年起。</p>
     <h3>2　核对本命盘</h3>
     <p>八字用立春和节令分年、月，紫微用正月初一分年，闰月十六起按次月排盘。晚子时日柱归当日。可填已有八字，用于对照两种排盘口径。修改资料需重新排盘。</p>
-    <p>点「查看本互变与爻辞」可单独读卦。点「排本命盘」后，再从「八字与岁运」查看四柱、不同流派的分歧和交运时刻，从「紫微叠盘」按星曜查看各层四化。两处新解读都可在生成模拟前查看，不改七步结果。</p>
-    <p>调候或爻辞未收录时会保留可查部分。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
+    <p>点「查看本互变与爻辞」可单独读卦。点「排本命盘」后，再从「八字与岁运」查看四柱、不同流派的分歧和交运时刻，从「紫微叠盘」按星曜查看各层四化。核盘后即可查看。切换解读标签不改变模拟结果。</p>
+    <p>周易收录六十四卦的三百八十四个爻位。调候目前可查二十项，缺项会明确提示。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00。当天点「取此刻」会固定当前时分。经典版和修正版仅在午时模拟。融合版支持指定时刻，也可以报两个 1 至 9999 的整数起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
     <p>历史示例固定用经典版。个人默认用修正版，核盘后可切换。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
+    <p>在「看依据与出处」中展开解释，点击所引条目核对来源。顶部「典籍与规则」支持按卦爻、关键词和规则编号检索。全部解读在本地生成，关闭模拟也可以查看。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
     <p>再次打开时点「解锁档案」，输入密码，再点昵称即可填入。点「＋ 新增」录入另一人。修改资料后点「更新档案」才会保存。点「锁定」会隐藏昵称并清空本次输入和结果。清空表单不会删除已存档案，选中昵称后可单独删除。</p>
@@ -115,7 +121,7 @@
     personal=null
     if (modal.open) modal.close()
     if (editor.open) editor.close()
-    $('dialogBody').replaceChildren()
+    clearDialog()
     error()
     $('optional').textContent=form.elements.mode.value==='clock'?'选填':''
     renderEmpty()
@@ -348,7 +354,7 @@
     $('captureTime').disabled=true
     $('castBtn').disabled=true
     if (modal.open) modal.close()
-    $('dialogBody').replaceChildren()
+    clearDialog()
     dateInput.hidden=dateMode!=='custom'
     $('dateHint').textContent={
       daily:'按北京时间今天测算，非开奖日也可使用',
@@ -399,7 +405,8 @@
   function checkDay(now=Date.now()) {
     const current=dayStatus(now)
     if (today?.date===current.date) {
-      if (!target && dateMode==='daily' && timeInput.value) updateTarget()
+      // Incomplete reports wait for input. Only a failed daily time cast needs a retry.
+      if (!target && dateMode==='daily' && timeInput.value && clock?.casting!=='numbers') updateTarget()
       return false
     }
     if (today) {timeInput.value='12:00';simulation.reset();policy='combined'}
@@ -453,12 +460,14 @@
     slot.innerHTML=heading(title,action)+`
       <div class="caption"><span class="badge">${demo?'公开样例 · 固定 12:00':dayText(target)}</span>
         ${date}${fusion?' '+context.time:''}　${r.gua.name} → ${r.gua.changed} · ${r.version}</div>
+      <div id="reportPanel"></div>
       ${reasoning}
       <div class="ticket">${zone('前区',r.front)}${zone('后区',r.back)}</div>
       <div class="explain"><div id="trace"></div></div>
       <div class="actions"><button class="link" id="viewChart">${demo?'样例命盘':'本命十二宫'}</button>
       <button class="link" id="allSteps">查看七步推演 <svg class="icon"><use href="#arrow"/></svg></button></div>`
     if(fusion) simulation.fillNote(slot,context)
+    attachReport(context,r.readings,r.steps,demo?'combined':policy)
     $('return').onclick=()=>{
       if (checkDay()) return
       personal?renderChart():renderEmpty()
@@ -494,6 +503,16 @@
     } catch(e) { invalidate(); error(e.message) }
   }
 
+  function attachReport(ctx,readings,steps,viewPolicy) {
+    // A damaged reference index must not invalidate a verified chart or change a step.
+    try {
+      FolkReaderView.attach(ctx,readings||FolkFusion.collect(ctx),steps,viewPolicy,
+        (title,html)=>{ if(!checkDay()) openDialog(title,html) })
+    } catch {
+      $('reportPanel').textContent='离线解读不可用，原排盘与推演仍可查看。'
+    }
+  }
+
   function readPersonal(c,view) {
     if (checkDay() || personal?.chart!==c || !clock) return
     try {
@@ -526,6 +545,7 @@
     slot.innerHTML=heading('我的推演',demoBtn)+`
       <p class="caption">${c.lunar} · ${c.element}　命宫在${c.positions[0]}，身宫在${c.positions[1]}</p>
       <div class="pillars">${c.pillars.map((p,i)=>'<div><small>'+columnNames[i]+'</small><b>'+p+'</b></div>').join('')}</div>
+      <div id="reportPanel"></div>
       <div class="options">${times}</div>${near}${c.warnings.map(w=>`<p class="warn">${w}</p>`).join('')}
       <div class="read-tools"><button id="readBazi">八字与岁运</button><button id="readZiwei">紫微叠盘</button><button id="viewChart">时间修正与十二宫 ↗</button></div>
       <div class="fx-tools"><button id="readFusion">三术对照 ↗</button>
@@ -563,8 +583,11 @@
     }
     const generate=$('generate')
     let unavailable=''
+    const previewContext=contextFor(c,false)
+    const previewReadings=FolkFusion.collect(previewContext)
+    attachReport(previewContext,previewReadings,[],policy)
     if(fusion) {
-      try { unavailable=FolkFusionView.state(FolkFusion.collect(contextFor(c))) }
+      try { contextFor(c);unavailable=FolkFusionView.state(previewReadings) }
       catch(e){ unavailable=e.message }
     }
     $('fusionReason').textContent=unavailable

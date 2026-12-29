@@ -194,11 +194,14 @@ const FolkBazi = (() => {
       const element=day.element
       const direction=directionOf(facts.schools.balance,element)
       const relation={支持:'扶抑列喜',制约:'扶抑列忌',无法判断:'扶抑未定'}[direction]
-      const reason='流日天干'+day.stem+'属'+element+'，本命'+relation+'。仅作同序参考，不改七步结果。'
+      const fusion=ctx.version==='fusion-1'
+      const reason='流日天干'+day.stem+'属'+element+'，本命'+relation+'。'+(fusion
+        ?'融合版只在无冲突且前三项同序时，用流日细分顺序。'
+        :'仅作同序参考，不改七步结果。')
       facts.dayReference={element,direction,reason}
       findings.push({id:'bazi.day-reference',system:'bazi',layer:'流日',subject:element,relation,direction,
         factIds:['layers.3.element','schools.balance.favor','schools.balance.avoid'],
-        ruleId:'bazi.day-reference',sourceId:'bazi.day-reference',usage:'仅作解读'})
+        ruleId:'bazi.day-reference',sourceId:'bazi.day-reference',usage:fusion?'参与计算':'仅作解读'})
     }
     const status=reading.status==='完整' && timeline.status==='完整'?'完整':'部分可用'
     return {facts,findings,warnings,status}

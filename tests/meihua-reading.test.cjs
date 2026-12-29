@@ -81,7 +81,8 @@ test('固定午时的二十四种组合，原文索引必须同时对应卦名�
   assert.equal(keys.size,24)
 })
 
-test('缺少爻辞保留完整卦图、体用和月令，不把未知当作中性',()=>{
+test('缺少爻辞保留完整卦图、体用和月令，不把未知当作中性',t=>{
+  t.mock.method(require('../sources'),'lineEntry',()=>null)
   const ctx=targetTime('2025-11-01','23:00'), g=castTime(ctx)
   const r=readMeihua(g,ctx)
   assert.equal(r.status,'部分可用')

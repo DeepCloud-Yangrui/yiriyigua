@@ -12,6 +12,8 @@ test('午时全部 24 个组合都有逐爻短引，未收录位置不借用相�
     cases.add(entry.source)
   }
   assert.equal(cases.size,24)
-  assert.equal(lineEntry('火泽睽',1),null)
+  assert.equal(lineEntry('火泽睽',1).title,'初九')
+  assert.equal(lineEntry('火泽睽',7),null)
+  assert.equal(lineEntry('不存在',1),null)
   assert.equal(lineEntry('火泽睽',4).quote,'睽孤，遇元夫，交孚，厉无咎。')
 })

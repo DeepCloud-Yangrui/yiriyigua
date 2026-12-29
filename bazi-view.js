@@ -67,7 +67,7 @@ const FolkBaziView=(()=>{
     if (!f.natal) return open(title,lines(r.warnings))
     open(title,`<section class="read-section" id="bzReading">
       <p>日主 ${n.dayStem}${n.dayElement}　月令 ${n.monthBranch}${n.monthElement} · ${ctx.mode==='clock'?'北京时间':'真太阳时'}</p>
-      <small>测算　${ctx.date} ${ctx.time} 北京时间 · 仅作解读</small>
+      <small>测算　${ctx.date} ${ctx.time} 北京时间 · ${ctx.version==='fusion-1'?'融合版采用扶抑，流日可细分同序候选':'本页判断仅作解读'}</small>
       <div class="read-tabs" role="group" aria-label="八字解读">
        <button data-bazi="natal" aria-pressed="true">命局</button><button data-bazi="schools" aria-pressed="false">旺衰与喜忌</button><button data-bazi="time" aria-pressed="false">大运与流日</button>
       </div><div id="bzPanel">${pillars(n)}</div></section>`)

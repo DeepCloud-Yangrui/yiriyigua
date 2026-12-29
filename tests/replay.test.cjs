@@ -182,3 +182,28 @@ test('复算检出首个不一致步骤，覆盖依据、未取候选、顺序�
   check(7,steps=>{steps.pop()})
   check(8,steps=>{steps.push(steps[6])})
 })
+
+test('复算绑定原起卦输入，新取的同卦资料也不能套用旧步骤',()=>{
+  const {deriveFusion,replay}=require('../replay')
+  const options={casting:'numbers',report:[8,16],external:{text:'窗边的风',time:'2025-10-31 16:30'}}
+  const original=deriveFusion(context(date,options))
+  const saved=structuredClone(original.steps)
+  assert.doesNotMatch(JSON.stringify(saved),/窗边的风|2025-10-31 16:30/)
+  for (const change of [{report:[32,16]},{time:'12:01'}]) {
+    const ctx=context(date,{...options,...change})
+    const current=deriveFusion(ctx)
+    assert.deepEqual(current.front,original.front)
+    assert.deepEqual(current.back,original.back)
+    assert.throws(()=>replay(ctx,current.readings,saved),e=>e.step===1)
+  }
+})
+
+test('上下文原位替换命盘后，复算拒绝先前的三术依据',()=>{
+  const {deriveFusion,replay}=require('../replay')
+  const ctx=context()
+  const original=deriveFusion(ctx)
+  const other=makeContext({date:'2000-08-02',time:'16:00',gender:'女'},date,{version},now)
+  assert.notDeepEqual(deriveFusion(other).front,original.front)
+  Object.assign(ctx,other)
+  assert.throws(()=>replay(ctx,original.readings,original.steps),/命盘|上下文/)
+})

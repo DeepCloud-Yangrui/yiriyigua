@@ -101,6 +101,22 @@ test('各流派切换只改变选中项，流日同序参考固定扶抑，七�
   assert.deepEqual(derive(chart,core.date,{context:ctx}).steps.map(s=>s.index),core.positions)
 })
 
+test('流日同序细分只适用于融合版，避开有冲突的候选',()=>{
+  for(const version of ['classic-1','core-2.1','fusion-1']){
+    const ctx=makeContext(chart,'2025-11-04',{version})
+    const {facts,findings}=readBaziAt(example,ctx)
+    assert.equal(facts.dayReference.element,'火')
+    const finding=findings.find(f=>f.id==='bazi.day-reference')
+    if (version==='fusion-1') {
+      assert.match(facts.dayReference.reason,/无冲突.+同序/)
+      assert.equal(finding.usage,'参与计算')
+    } else {
+      assert.match(facts.dayReference.reason,/不改七步/)
+      assert.equal(finding.usage,'仅作解读')
+    }
+  }
+})
+
 test('换目标日只更换动态解释，出生前保留本命并停用同序参考',()=>{
   const at=date=>readBaziAt(example,makeContext(chart,date))
   const today=at(core.date), later=at('2025-11-03'), early=at('2000-08-15')

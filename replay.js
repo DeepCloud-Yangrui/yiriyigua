@@ -58,16 +58,15 @@ const FolkReplay = (() => {
     }
   }
 
-  function deriveFusion(ctx,readings=collect(ctx)) {
+  function deriveFusion(ctx,recorded) {
     if (ctx.version!==version) throw Error('融合规则版本与上下文不一致')
-    const {policy,offset}=castingOptions(ctx)
+    const {policy,offset,casting,report}=castingOptions(ctx)
     if (offset!==ctx.offset) throw Error('外应偏移与输入不一致')
-    if (!same(ctx,readings.ctx)) throw Error('三术依据与推演上下文不一致')
+    // recorded.ctx 可能与 ctx 共用引用。按当前命盘和起卦输入重取三术，独立核对旧资料。
+    const readings=collect(ctx)
+    if (recorded!==undefined && !same(readings,recorded)) throw Error('三术资料与推演上下文不一致，请重新生成')
     const gua=readings.meihua?.facts?.gua
     if (!gua) throw Error('梅花卦象资料不足，停止融合模拟')
-    // readings.ctx 常与 ctx 共用对象。另从测算时刻或原报数重建，防止同卦异输入沿用旧记录。
-    const {castContext}=node?require('./meihua'):FolkMeihua
-    if (!same(gua,castContext(ctx))) throw Error('起卦记录与推演上下文不一致，请重新生成')
     const pools={front:buildPool('front'),back:buildPool('back')}
     const steps=[]
     for (let i=1;i<=7;i++) {
@@ -75,6 +74,8 @@ const FolkReplay = (() => {
       const pool=pools[spec.zone]
       const ranked=rankPool(pool,spec,readings,policy)
       const step=takeStep(ranked,spec,gua.line,offset)
+      // 同卦同爻可能来自不同报数或时刻。首步只留起卦输入，不带观察原文。
+      if (i===1) step.cast={date:gua.date,time:gua.time,casting,report}
       if (spec.local>1) step.changeReason=changeSince(steps.at(-1),ranked)
       steps.push(step)
       pools[spec.zone]=pool.filter(c=>c.value!==step.value)
