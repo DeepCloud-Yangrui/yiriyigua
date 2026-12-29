@@ -82,7 +82,11 @@ const FolkBazi = (() => {
     if (!entry) return {reason:dayStem+'日'+monthBranch+'月的调候条目尚未核对，保留未定。',
       source:'待核对 · 不按四季套用',factIds}
     return {reason:entry.reason,source:'典籍依据 · '+entry.source,sourceId:entry.id,factIds,
-      favor:entry.favor,avoid:entry.avoid,details:['这里只列条目明确提出的首用五行，其余未定。']}
+      favor:entry.favor,avoid:entry.avoid,details:[
+        entry.stems ? (entry.stems.length>1?'并用':'首用')+'天干　'+[...entry.stems].join('、')+'。未列的五行保留未定。'
+          :'本条按条件取用，仅凭日干和月支不能定喜忌。',
+        '段号按季篇内的正文计算，略过命例表。调候只供对照，不参与融合排序。'
+      ]}
   }
 
   function patternOf({pillars,relations}) {

@@ -48,13 +48,13 @@ test('有规则无出处时能指出缺口。每条记录有复核状态、具�
   const count=status=>rows.filter(e=>e.review===status).length
   assert.deepEqual(stats(),{total:rows.length,reviewed:count('已核对'),software:count('软件约定'),
     missing:count('未收录'),rules:rules.size})
-  assert.ok(stats().missing>0)
+  assert.deepEqual(stats(),{total:570,reviewed:526,software:44,missing:0,rules:62})
   assert.ok(Object.isFrozen(rows) && Object.isFrozen(stats()) && Object.isFrozen(forRule('meihua.line')))
   for (const version of ['classic-1','core-2.1','fusion-1']) {
     const linked=forRule(version)
     for (const source of rows.filter(e=>e.version===version)) assert.ok(linked.includes(source),source.id)
   }
-  assert.equal(lookupSource('bazi.seasonal').review,'未收录')
+  assert.equal(lookupSource('bazi.seasonal').review,'软件约定')
   for (const key of [null,'','__proto__','toString','missing']) {
     assert.equal(lookupSource(key),null)
     assert.deepEqual(forRule(key),[])
@@ -101,7 +101,7 @@ test('A、B、C 的三术、跨术、宫干飞化和三个版本七步可反查�
   }
 })
 
-test('跨流派矛盾按原判断分别追溯，未收录的月令不引古文',()=>{
+test('跨流派矛盾按原判断分别追溯，每个节令月都能追溯到具体调候条目',()=>{
   const r=collect(context())
   const [balance,seasonal]=opinions(r,'front',1,'水').filter(f=>f.system==='bazi')
   assert.deepEqual([balance.direction,seasonal.direction],['制约','支持'])
@@ -115,15 +115,12 @@ test('跨流派矛盾按原判断分别追溯，未收录的月令不引古文',
   for (const stem of '甲乙丙丁戊己庚辛壬癸') for (const branch of '子丑寅卯辰巳午未申酉戌亥') {
     const entry=climate(stem,branch)
     const source=lookupSource('qtbj.'+stem+branch)
-    if (!entry) assert.equal(source,null)
-    else {
-      known.push(stem+branch)
-      assert.equal(source.meaning,entry.reason)
-      assert.ok(forRule('bazi.seasonal').includes(source))
-    }
+    assert.ok(entry && source,stem+branch)
+    known.push(stem+branch)
+    assert.equal(source.meaning,entry.reason)
+    assert.ok(forRule('bazi.seasonal').includes(source))
   }
-  assert.deepEqual(known.sort(),[...[...'寅卯辰巳申酉戌子丑'].map(branch=>'丙'+branch),
-    ...[...'寅卯辰巳午未申酉戌子丑'].map(branch=>'壬'+branch)].sort())
+  assert.equal(new Set(known).size,120)
 })
 
 test('卦爻位置匹配。六十四卦各六爻自下而上核对阴阳、爻位与原条目',()=>{

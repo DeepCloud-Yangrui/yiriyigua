@@ -5,6 +5,7 @@ const FolkNumbers = (() => {
   const {wrap} = node ? require('./elements') : FolkElements
   const {cast,trigrams,trigramElements} = node ? require('./meihua') : (typeof FolkMeihua==='undefined'?{}:FolkMeihua)
   const {deriveClassic,deriveSeven} = node ? require('./classic') : FolkClassic
+  const {defaultVersion,makeContext} = node ? require('./context') : FolkContext
 
   // core-2.1 保留增强版的体用和变卦顺序，仅在第三、四步改用真正的下互和上互。
   function coreShifts(g,bazi) {
@@ -22,7 +23,7 @@ const FolkNumbers = (() => {
   }
 
   function derive(chart,date,options={}) {
-    const {context,version=context?.version??'core-2.1'}=options
+    const {context,version=context?.version??defaultVersion}=options
     if (!['classic-1','core-2.1','fusion-1'].includes(version)) throw Error('未知推演版本')
     if (context) {
       if (context.date!==date) throw Error('目标日期与推演上下文不一致')
@@ -30,7 +31,6 @@ const FolkNumbers = (() => {
       if (version!=='fusion-1' && context.time!=='12:00') throw Error('经典版与修正版只使用固定午时')
     }
     if (version==='fusion-1') {
-      const {makeContext}=node?require('./context'):FolkContext
       const {deriveFusion}=node?require('./replay'):FolkReplay
       const ctx=context??makeContext(chart,date,options)
       if (ctx.chart!==chart) throw Error('所选命盘与推演上下文不一致')

@@ -76,6 +76,11 @@ const FolkReading = (() => {
   function differences(readings,decisions) {
     const b=facts(readings.bazi), z=facts(readings.ziwei)
     const ids=[], paragraphs=[baziText(b,ids)+ziweiText(z,ids)]
+    const seasonal=b?.schools?.seasonal
+    if (seasonal?.sourceId?.startsWith('qtbj.')) {
+      paragraphs.push('调候参考　'+seasonal.reason+'此项只供对照。')
+      ids.push(seasonal.sourceId)
+    }
     if (b?.conflicts?.length) {
       paragraphs.push(b.conflicts.join('')+'仅启用的流派参与五行对照。')
       for (const school of Object.values(b.schools)) {

@@ -8,10 +8,13 @@ const core = require('./fixtures/core-2.1.json')
 const chart = chartFor(classic.birth,'clock')
 const {date} = classic
 
-test('历史演示不跟随个人版本，双参数入口固定为修正版',()=>{
+test('历史演示不跟随个人版本，双参数入口默认按融合版综合排序',()=>{
   const personal=derive(chart,date)
-  assert.equal(personal.method.version,core.version)
-  assert.deepEqual(personal,derive(chart,date,{version:core.version}))
+  assert.equal(personal.method.version,'fusion-1')
+  assert.equal(personal.policy,'combined')
+  assert.deepEqual(personal,derive(chart,date,{version:'fusion-1'}))
+  assert.deepEqual(personal.steps.map(s=>s.value),[18,28,3,23,13,2,7])
+  assert.deepEqual(derive(chart,date,{version:core.version}).steps.map(s=>s.value),core.order)
   const history=derive(chart,date,{version:classic.version})
   assert.deepEqual(history,deriveClassic(chart,date))
   assert.equal(history.method.version,classic.version)

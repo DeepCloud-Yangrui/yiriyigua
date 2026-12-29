@@ -20,8 +20,9 @@
   const timeInput=$('readingTime')
   const labels={daily:'每日测算',custom:'指定日期',next:'下期测算'}
   const simulation=FolkSimulationView
+  const {defaultVersion}=FolkContext
   let policy='combined'
-  let today, target, clock, gua, personal, dateMode='daily', version='core-2.1'
+  let today, target, clock, gua, personal, dateMode='daily', version=defaultVersion
 
   function openDialog(title,html) {
     $('dialogTitle').textContent=title
@@ -76,11 +77,11 @@
     <h3>2　核对本命盘</h3>
     <p>八字用立春和节令分年、月，紫微用正月初一分年，闰月十六起按次月排盘。晚子时日柱归当日。可填已有八字，用于对照两种排盘口径。修改资料需重新排盘。</p>
     <p>点「查看本互变与爻辞」可单独读卦。点「排本命盘」后，再从「八字与岁运」查看四柱、不同流派的分歧和交运时刻，从「紫微叠盘」按星曜查看各层四化。核盘后即可查看。切换解读标签不改变模拟结果。</p>
-    <p>周易收录六十四卦的三百八十四个爻位。调候目前可查二十项，缺项会明确提示。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
+    <p>周易收录六十四卦的三百八十四个爻位。调候收录 120 种日干与节令月支组合，分段和附带条件可在「典籍与规则」中查看。出生前只看本命。未起运或超出大限范围时，仍可查看其他可用时间层。</p>
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00。当天点「取此刻」会固定当前时分。经典版和修正版仅在午时模拟。融合版支持指定时刻，也可以报两个 1 至 9999 的整数起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
-    <p>历史示例固定用经典版。个人默认用修正版，核盘后可切换。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
+    <p>历史示例固定用经典版。个人默认用融合版，核盘后可以在「模拟规则」中切回修正版或经典版。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
     <p>在「看依据与出处」中展开解释，点击所引条目核对来源。顶部「典籍与规则」支持按卦爻、关键词和规则编号检索。全部解读在本地生成，关闭模拟也可以查看。</p>
     <h3>4　常用档案</h3>
@@ -129,7 +130,7 @@
   function clearPersonal() {
     form.reset()
     policy='combined'
-    version='core-2.1'
+    version=defaultVersion
     simulation.reset()
     selected=null
     $('nameForm').reset()
@@ -193,7 +194,7 @@
     if (!canSwitch()) return
     simulation.reset()
     policy='combined'
-    version='core-2.1'
+    version=defaultVersion
     selected=row
     $('birth').value=row.date
     $('clock').value=row.time
@@ -554,7 +555,7 @@
         </select></label></div>
       <hr>
       <label class="version-choice">模拟规则
-        <select id="ruleVersion" autocomplete="off"><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option><option value="fusion-1">融合版 · fusion-1</option></select>
+        <select id="ruleVersion" autocomplete="off"><option value="fusion-1">融合版 · fusion-1</option><option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
       <p id="fusionReason" class="warn" role="status" hidden></p>
       <p class="day-note">${target.date} · ${dayText(target)} · ${preview?clock.time+' 仅作对照，回到午时可模拟':fusion?clock.time+' · 三术排序，仅作模拟':'仅作模拟'}</p>
@@ -587,7 +588,11 @@
     const previewReadings=FolkFusion.collect(previewContext)
     attachReport(previewContext,previewReadings,[],policy)
     if(fusion) {
-      try { contextFor(c);unavailable=FolkFusionView.state(previewReadings) }
+      try {
+        contextFor(c)
+        unavailable=FolkFusionView.state(previewReadings)
+        if (unavailable && gua) unavailable+='如需模拟，可在「模拟规则」中选择修正版，回到 12:00 用时间起卦。'
+      }
       catch(e){ unavailable=e.message }
     }
     $('fusionReason').textContent=unavailable

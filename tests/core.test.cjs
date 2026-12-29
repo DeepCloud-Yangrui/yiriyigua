@@ -6,7 +6,7 @@ const core = require('./fixtures/core-2.1.json')
 const c = chartFor(core.birth,'clock')
 
 test('睽的上下互由二三四、三四五爻重建，第三步下离、第四步上坎',()=>{
-  const r=derive(c,core.date)
+  const r=derive(c,core.date,{version:core.version})
   const g=r.gua
   assert.deepEqual(g.bits,[1,1,0,1,0,1])
   assert.deepEqual(g.mutual.bits,[1,0,1,0,1,0])
@@ -17,7 +17,7 @@ test('睽的上下互由二三四、三四五爻重建，第三步下离、第�
 })
 
 test('偶数步动爻修正按全程步号，第六步为后区第一次',()=>{
-  const r=derive(c,core.date)
+  const r=derive(c,core.date,{version:core.version})
   assert.deepEqual(r.steps.map(s=>s.modulation.lineShift),[0,3,0,3,0,3,0])
   assert.equal(r.steps[1].finalTotal,r.steps[1].baseTotal)
   assert.deepEqual(r.bazi.score,{木:7,火:8,土:7,金:7,水:3})
@@ -74,7 +74,7 @@ test('六种动爻的修正与一基位置逐步复算',()=>{
   for(let day=1;day<=30;day++){
     const date='2025-11-'+String(day).padStart(2,'0')
     const g=cast(date)
-    const r=derive(c,date)
+    const r=derive(c,date,{version:core.version})
     lines.add(g.line)
     for(const [i,s] of r.steps.entries()){
       const relation={'用生体':2,'体用比和':1,'体克用':0,'体生用':-1,'用克体':-2}[g.relation]
@@ -93,6 +93,6 @@ test('日期范围、上下文版本和扶抑法不得被隐式改写',()=>{
   const context={date:core.date,time:'12:00',version:'classic-1'}
   assert.equal(derive(c,core.date,{context}).version,'classic-1')
   assert.throws(()=>derive(c,core.date,{version:'core-2.1',context}),/版本/)
-  assert.throws(()=>derive(c,core.date,{school:'seasonal'}),/扶抑/)
+  assert.throws(()=>derive(c,core.date,{version:core.version,school:'seasonal'}),/扶抑/)
   assert.throws(()=>derive(c,core.date,{context:{...context,version:'core-2.1',school:'structure'}}),/扶抑/)
 })

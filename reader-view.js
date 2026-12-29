@@ -22,9 +22,10 @@ const FolkReaderView=(()=>{
   function library(open,rule){
     const entries=FolkCatalog.listSources()
     const {reviewed,software,missing}=FolkCatalog.stats()
+    const climates=entries.filter(e=>group(e)==='climate').length
     open('典籍与规则',`<section id="book" class="read-section">
       <p>已核对 ${reviewed} 条 · 软件约定 ${software} 条 · 未收录 ${missing} 条</p>
-      <small>按索引条目统计。调候只含已核对的二十项，其他组合合列为一个缺项。</small>
+      <small>调候已载入 ${climates} / 120 种组合。可查「乙酉」或「乙日酉月」。各季篇的段号按正文计算，略过命例表。</small>
       <div class="book-filters">
         <input id="bookSearch" type="search" placeholder="查睽九四、体用或规则编号" aria-label="在本地查找出处" autocomplete="off" maxlength="80">
         <select id="bookFilter" aria-label="资料分类" autocomplete="off">
@@ -43,8 +44,10 @@ const FolkReaderView=(()=>{
     const index=entries.map(e=>({e,key:fold([e.title,e.location,e.book,e.chapter,e.id,e.quote,e.meaning,text(e.usedAt),...e.ruleIds].join(' '))}))
     function update() {
       const needle=fold(search.value.trim())
+      const pair=/^([甲乙丙丁戊己庚辛壬癸])日?([寅卯辰巳午未申酉戌亥子丑])月?$/.exec(needle)
       const matches=selected?FolkCatalog.forRule(selected):index.filter(({e,key})=>
-        (filter.value==='all'||filter.value===group(e)) && key.includes(needle)).map(x=>x.e)
+        (filter.value==='all'||filter.value===group(e)) && (pair && filter.value!=='lines' && filter.value!=='rules'
+          ? e.id==='qtbj.'+pair[1]+pair[2] : key.includes(needle))).map(x=>x.e)
       const a=page*size,b=Math.min(matches.length,a+size)
       $('bookCount').textContent=matches.length?`${a+1}–${b} / ${matches.length} 条`:'未找到条目'
       $('prevPage').disabled=page===0

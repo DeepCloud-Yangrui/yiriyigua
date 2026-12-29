@@ -113,7 +113,8 @@ test('记录可追溯至本次读取的原始事实，只读且不含昵称或�
 
 test('非关键层缺失保留三术，出生前缺流日四化时停止融合，模块异常不外泄',t=>{
   const child=collect(context({date:'2000-08-17',time:'04:00',gender:'女'},'2000-08-18'))
-  assert.ok(child.warnings.some(w=>w.includes('调候')))
+  assert.ok(child.warnings.every(w=>!w.includes('调候')))
+  assert.equal(child.bazi.facts.schools.seasonal.sourceId,'qtbj.丁申')
   assert.ok(child.warnings.some(w=>w.includes('大限')))
   assert.deepEqual(child.missing,[])
   const early=collect(context(core.birth,'2000-08-15'))
@@ -135,15 +136,25 @@ test('非关键层缺失保留三术，出生前缺流日四化时停止融合�
   }
 })
 
-test('可单独传入六爻，替换卦象只影响梅花，陈旧记录停用该术',()=>{
+test('修正版可单独传入六爻，替换卦象只影响梅花，陈旧记录停用该术',()=>{
+  const manual=makeContext(core.birth,core.date,{version:'core-2.1'},now)
   const gua=deriveGua(8,8,6)
-  const r=collect(example.ctx,gua)
+  const r=collect(manual,gua)
   assert.deepEqual(r.missing,[])
   assert.equal(r.meihua.facts.gua.name,'坤为地')
   assert.deepEqual(directions(r,'火','meihua'),['支持'])
   const other=rows=>rows.filter(f=>f.system!=='meihua')
-  assert.deepEqual(other(front(r,'火')),other(front(example,'火')))
-  assert.deepEqual(collect(example.ctx,{...gua,line:2}).missing,['meihua'])
+  assert.deepEqual(other(front(r,'火')),other(front(collect(manual),'火')))
+  assert.deepEqual(collect(manual,{...gua,line:2}).missing,['meihua'])
+})
+
+test('融合版默认按输入复核，裸六爻不能替代时间起卦，同卦报数可以独立生成',()=>{
+  assert.equal(example.ctx.version,'fusion-1')
+  assert.deepEqual(collect(example.ctx,deriveGua(8,8,6)).missing,['meihua'])
+  const reported=collect(makeContext(core.birth,core.date,{casting:'numbers',report:[8,16]},now))
+  assert.deepEqual(reported.missing,[])
+  assert.equal(reported.meihua.facts.gua.name,'坤为地')
+  assert.equal(reported.meihua.facts.gua.line,6)
 })
 
 test('非启用流派资料不全不影响本命，跨术一方缺失不伪造原始字段',()=>{

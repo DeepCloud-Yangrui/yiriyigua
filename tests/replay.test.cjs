@@ -12,14 +12,17 @@ const version='fusion-1'
 const context=(target=date,options={})=>makeContext(chart,target,{version,...options},now)
 const numbers=(target=date,options={})=>derive(chart,target,{version,context:context(target,options)})
 
-test('显式选择融合版才能参与排序；默认午时、自选时刻和规则版本互不串用',()=>{
+test('默认融合排序，默认午时、自选时刻和规则版本互不串用',()=>{
   const result=derive(chart,date,{version})
   assert.equal(result.method.version,version)
   assert.deepEqual(result.steps,numbers().steps)
-  assert.equal(derive(chart,date).version,'core-2.1')
+  assert.deepEqual(derive(chart,date).steps,result.steps)
+  assert.equal(derive(chart,date,{version:'core-2.1'}).version,'core-2.1')
+  assert.throws(()=>derive(chart,date,{school:'seasonal'}),/扶抑/)
   assert.equal(derive(chart,date,{version:'classic-1'}).front[2],9)
   const ctx=context(date,{time:'23:30',policy:'ziwei'})
   const other=derive(chart,date,{context:ctx})
+  assert.deepEqual(derive(chart,date,{time:'23:30',policy:'ziwei'}).steps,other.steps)
   assert.equal(other.policy,'ziwei')
   assert.equal(other.gua.time,'23:30')
   assert.equal(other.steps[0].decision.policy,'ziwei')

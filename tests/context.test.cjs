@@ -14,7 +14,7 @@ test('同一天三个入口相同，日期来源只作说明，保留午时与�
     assert.deepEqual([ctx.date,ctx.time,ctx.hour,ctx.minute,ctx.index,ctx.hourNumber],['2026-12-23','12:00',12,0,6,7])
     assert.deepEqual([ctx.birth.date,ctx.selected.hour,ctx.gender,ctx.mode],['2000-08-16',4,'女','clock'])
     assert.deepEqual(ctx.chart.pillars,['庚辰','甲申','丙午','庚寅'])
-    assert.deepEqual([ctx.version,ctx.school],['core-2.1','balance'])
+    assert.deepEqual([ctx.version,ctx.school,ctx.policy,ctx.casting,ctx.offset],['fusion-1','balance','combined','time',0])
   }
 })
 test('切换目标日可复用原命盘，禁止把旧盘改作另一时间口径',()=>{

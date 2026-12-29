@@ -116,13 +116,19 @@ const FolkCatalog = (() => {
   software('bazi.bridge','明干通关路径',school,'bazi.js#bridgesOf',
     '只在相克明干之间找连续相生的五行，按五行对去重。缺少中间一环也不直接列喜。')
   const climates=sources.climateEntries()
-  add({id:'bazi.seasonal',kind:'待核对',book:'《穷通宝鉴》',chapter:'十干分论',locator:'尚缺的日干与节令月组合',
-    title:'调候未收录范围',version:school,license:local,usedAt:'bazi.js#climateOf',review:'未收录',
-    meaning:'日干与月支共 120 种组合，已收录 '+climates.length+' 种，其余 '+(120-climates.length)+' 种未核。留作未定，不按四季补推。'})
-  for (const {id,title,reason} of climates) {
-    const chapter='十干分论 · 论'+title.slice(-2)
-    classic('《穷通宝鉴》',chapter,2294674)(id,'调候 · '+title,title,'bazi.js#climateOf',
-      reason,id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',['bazi.seasonal','fusion-bazi'])
+  if (climates.length===120) {
+    software('bazi.seasonal','调候条目如何使用','调候索引 v2','bazi.js#climateOf',
+      '按出生日干和节令月支查原段。首用、并用和分条件取用分别标明。未列的五行保留未定，调候只供对照，不参与融合排序。')
+  } else {
+    add({id:'bazi.seasonal',kind:'待核对',book:'《穷通宝鉴》',chapter:'十干分论',locator:'日干与节令月组合',
+      title:'调候资料不完整',version:school,license:local,usedAt:'bazi.js#climateOf',review:'未收录',
+      meaning:'本次只载入 '+climates.length+' 种调候资料，请检查本地文件 climate.js。'})
+  }
+  for (const {id,title,chapter,locator,reason} of climates) {
+    add({id,title:'调候 · '+title,kind:'典籍依据',book:'《穷通宝鉴》',chapter,locator,
+      usedAt:'bazi.js#climateOf',license:ancient,meaning:reason,
+      version:'维基文库简体 · 修订 2294674'+(id==='qtbj.乙丑'?' · 月题参校古籍典藏《十二月乙木》':''),
+      quote:id==='qtbj.丙申'?'故仍用壬水，辅映光辉。':'',ruleIds:['bazi.seasonal','fusion-bazi']})
   }
   library('bazi.yun','起运与大运干支',lunar,'EightChar.getYun / getStartSolar / getDaYun',
     'bazi-time.js#yunAt','从原始北京时间按性别取起运法一。首运用库的起始时刻，大运干支按序读取。',['bazi.timeline'])

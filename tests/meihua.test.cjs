@@ -64,7 +64,7 @@ test('乾坤纯卦默认从变卦取互，仍可对照本卦常规取互',()=>{
 test('早子晚子在紫微分开，梅花均取子一，指定时刻不能进入固定午时取数',()=>{
   const birth={date:'2000-08-16',time:'04:00',gender:'女',mode:'clock'}
   const at=Date.parse('2026-12-23T00:00:00Z')
-  const ctx=makeContext(birth,date,{time:'23:45'},at)
+  const ctx=makeContext(birth,date,{version:'core-2.1',time:'23:45'},at)
   assert.deepEqual([ctx.hour,ctx.minute,ctx.time,ctx.index,ctx.hourNumber,ctx.birth.hour],[23,45,'23:45',12,1,4])
   assert.throws(()=>derive(ctx.chart,date,{context:ctx}),/午时/)
   for(const [time,index,number,branch] of [

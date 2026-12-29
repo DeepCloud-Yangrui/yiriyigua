@@ -3,6 +3,7 @@
 const FolkContext = (() => {
   const node = typeof module !== 'undefined' && module.exports
   const {chartFor} = node ? require('./chart') : FolkChart
+  const defaultVersion='fusion-1'
 
   // The caller resolves daily/next once. Validate that civil date with the same
   // parser as a custom date, without advancing "next" again or reading a clock.
@@ -50,10 +51,10 @@ const FolkContext = (() => {
   function makeContext(input,target,options={},now) {
     const raw=typeof target==='string'?target:target?.date
     const clock=targetTime(raw,options.time)
-    const {dateMode=target?.dateMode??'custom',version='core-2.1',mode=input.mode??'clock'}=options
+    const {dateMode=target?.dateMode??'custom',version=defaultVersion,mode=input.mode??'clock'}=options
     if (!['daily','next','custom'].includes(dateMode)) throw Error('测算日期来源无效')
     if (!['core-2.1','classic-1','fusion-1'].includes(version)) throw Error('推演版本无效')
-    if (options.school!==undefined && options.school!=='balance') throw Error('修正版只采用扶抑法')
+    if (options.school!==undefined && options.school!=='balance') throw Error('模拟取数的八字判断只采用扶抑法')
 
     const casting=version==='fusion-1'?castingOptions(options):{casting:'time'}
 
@@ -67,6 +68,6 @@ const FolkContext = (() => {
       version, school:'balance', ...casting
     }
   }
-  return {makeContext,targetTime,castingOptions}
+  return {defaultVersion,makeContext,targetTime,castingOptions}
 })()
 if (typeof module !== 'undefined') module.exports = FolkContext

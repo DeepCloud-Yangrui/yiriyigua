@@ -41,18 +41,18 @@ test('调候与扶抑相反，丙日申月的水保留两种方向和各自出�
   assert.ok(comparison.avoid.includes('土') && comparison.structureUseful.includes('土'))
 })
 
-test('格局条件缺失，主气未透、月支受冲及调候无条目各有说明',()=>{
+test('格局条件缺失，主气未透与月支受冲仍保留，丁申调候已可独立查证',()=>{
   const natal=synthetic(['戊子','壬申','丁酉','壬寅'])
   const {facts,status,warnings}=assessNatal(natal,'structure')
   const {structure,seasonal}=facts.schools
-  assert.equal(status,'部分可用')
-  assert.match(warnings.join(''),/调候/)
+  assert.equal(status,'完整')
+  assert.doesNotMatch(warnings.join(''),/调候/)
+  assert.equal(seasonal.sourceId,'qtbj.丁申')
+  assert.deepEqual(seasonal.favor,['木'])
   assert.match(structure.details.join(''),/庚.*未透/)
   assert.match(structure.details.join(''),/冲/)
-  for (const school of [structure,seasonal]){
-    assert.deepEqual(school.unknown,[...'木火土金水'])
-    assert.deepEqual([school.favor,school.avoid],[[],[]])
-  }
+  assert.deepEqual(structure.unknown,[...'木火土金水'])
+  assert.deepEqual([structure.favor,structure.avoid],[[],[]])
 })
 
 test('通关保留相克双方和中间五行，重复天干不重复列路径',()=>{
@@ -81,7 +81,7 @@ test('专旺、从格仅提示人工核对，普通偏旺仍能得出扶抑倾�
 
 test('各流派切换只改变选中项，流日同序参考固定扶抑，七步保持修正版',()=>{
   const before=structuredClone(example)
-  const ctx=makeContext(chart,core.date)
+  const ctx=makeContext(chart,core.date,{version:core.version})
   for(const key of ['balance','seasonal','structure','bridge']){
     const {facts,findings}=readBaziAt(example,ctx,key)
     assert.equal(facts.activeSchool,key)

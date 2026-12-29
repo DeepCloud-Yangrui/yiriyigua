@@ -15,7 +15,7 @@ test('经典版 · 本卦、四爻动、变卦、七步原始记录及展示顺�
   assert.deepEqual(r.steps[4].remaining.slice(0,7),[1,2,3,4,5,7,9])
   assert.deepEqual(r,derive(c,d,{version:'classic-1'}))
 })
-test('六爻自下而上、整除、跨区同号、组内不重复',()=>{
+for (const version of ['core-2.1','fusion-1']) test(version+' 六爻自下而上、整除、跨区同号、组内不重复',()=>{
   assert.equal(wrap(16,8),8)
   const lines=new Set()
   let cross=false
@@ -24,7 +24,7 @@ test('六爻自下而上、整除、跨区同号、组内不重复',()=>{
     const g=cast(date)
     lines.add(g.line)
     assert.deepEqual(g.bits.map((b,i)=>i===g.line-1?1-b:b),g.after)
-    const r=derive(c,date)
+    const r=derive(c,date,{version})
     for(const [zone,values,limit,n] of [['前区',r.front,35,5],['后区',r.back,12,2]]){
       assert.equal(new Set(values).size,n)
       for(const v of values){
@@ -38,8 +38,10 @@ test('六爻自下而上、整除、跨区同号、组内不重复',()=>{
   assert.ok(cross)
 })
 test('缺星、重复落宫或非法日期时停止',()=>{
-  assert.throws(()=>derive({...c,palaces:c.palaces.map(p=>({...p,stars:[]}))},d))
-  assert.throws(()=>derive({...c,palaces:[...c.palaces,c.palaces[0]]},d))
+  for (const version of ['core-2.1','fusion-1']){
+    assert.throws(()=>derive({...c,palaces:c.palaces.map(p=>({...p,stars:[]}))},d,{version}))
+    assert.throws(()=>derive({...c,palaces:[...c.palaces,c.palaces[0]]},d,{version}))
+  }
   assert.throws(()=>cast('2025-02-30'))
 })
 test('农历年支按春节切换，闰月按同月号',()=>{
@@ -55,6 +57,7 @@ test('十二宫必须齐全，宫名地支和主星须唯一',()=>{
   ]){
     const chart=structuredClone(c)
     mutate(chart.palaces)
-    assert.throws(()=>derive(chart,d),/宫|星/)
+    assert.throws(()=>derive(chart,d,{version:'core-2.1'}),/宫|星/)
+    assert.throws(()=>derive(chart,d),/三术核心资料不足/)
   }
 })

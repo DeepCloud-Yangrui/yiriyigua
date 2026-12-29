@@ -32,10 +32,15 @@ async function run(){
       assert.equal(await p.locator('#fxMatrix button').count(),20)
       assert.match(await p.textContent('#fxMatrix'),/支持/)
       await p.click('#dialog .close')
-      if(moduleName==='meihua') assert.ok(await p.isDisabled('#generate'))
-      await p.selectOption('#ruleVersion','fusion-1')
+      assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
       assert.ok(await p.isDisabled('#generate'))
       assert.match(await p.textContent('#fusionReason'),new RegExp(name))
+      if(moduleName!=='meihua'){
+        assert.match(await p.textContent('#fusionReason'),/修正版/)
+        await p.selectOption('#ruleVersion','core-2.1')
+        await p.click('#generate')
+        assert.deepEqual(await p.locator('.ball').allTextContents(),['04','06','07','20','22','05','12'])
+      }
       assert.deepEqual(errors,[])
       await p.close()
       console.log('Missing '+moduleName+' · remaining views passed')
