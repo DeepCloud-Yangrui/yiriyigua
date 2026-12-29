@@ -67,13 +67,22 @@ const FolkClimateNeedV2=(()=>{
       result.blockedBy.push(id)
       Object.assign(result,{status,reason,preferredElements:[],pending:[]})
       if(stem) result.items=result.items.map(i=>i.stem!==stem?i:
-        {...i,status,reason,effectiveStem:null})
+        {...i,status,reason,effectiveStem:null,substitute:i.substitute?{...i.substitute,status,reason}:null})
       else Object.assign(result,{branch:null,required:[],assist:'',items:[],conditions:[]})
       return result
     }
+    // 只有合法节令月内的半月分界可以继续沿用共同项，损坏的时钟不能进入专段。
+    const segment=raw.segment
+    if((segment?.phase==='unknown' && !(segment.term==='半月' && segment.monthBranch===natal.monthBranch)) ||
+        (natal.chart.times && !facts.clock))
+      return stop('节令待核','未定','出生节令未能复核，停止判断专段。')
     function adopt(required,assist,description,substitutes={}){
       const match={branch:key+'.专段',required:[...required],assist,conditions:[],reason:description}
       const spec={criteria:rule.base.criteria,substitutes}
+      if(rule.substituteGuard && substitutes.壬){
+        match.conditions.push(nonFire())
+        spec.substituteConditions={壬:['noFireFormation']}
+      }
       const checked=old.assessMatched(actual,spec,match,{...result,...match},raw.segment)
       Object.assign(result,checked)
       record('采用专段',true,'改变必要项',description+'。仅调整核对条件，是否细分另查裁决。')
@@ -91,6 +100,19 @@ const FolkClimateNeedV2=(()=>{
       tests[name]=c.value
       result.checks.push({...c,id:key+'.判据.'+name,reason:name+' · '+c.reason})
       result.factIds=[...new Set([...result.factIds,...c.factIds])]
+    }
+    // 复用同一条三值证据。不能写回 natal.conditions，也不能把支形齐备当作成化。
+    function nonFire(){
+      const source=result.checks.find(c=>c.id===key+'.判据.火局')
+      const value=source?.value===false?true:null
+      return {id:'noFireFormation',value,reason:value?'完整火局已排除，继续核对癸的透藏与根气。':'火局仍待核，不能确认癸能替代壬。',
+        factIds:source?.factIds??['bazi.facts.natal.pillars']}
+    }
+    if(rule.substituteGuard && rule.base.substituteConditions?.壬?.includes('noFireFormation') &&
+       raw.items.some(i=>i.stem==='壬' && i.substitute)){
+      const conditions=raw.conditions.map(c=>c.id==='noFireFormation'?nonFire():c)
+      const matched={...result,conditions}
+      Object.assign(result,old.assessMatched(actual,rule.base,matched,matched,raw.segment))
     }
     if(rule.checks.length){
       const bits=rule.checks.map(token=>literal(token,facts))
@@ -117,7 +139,7 @@ const FolkClimateNeedV2=(()=>{
         if(key==='丙寅'||key==='丙巳'||key==='丁申'){
           const [origin,alternate]=key==='丁申'?['甲','乙']:['壬','癸']
           adopt(origin,raw.assist,rule.label,{[origin]:alternate})
-          record('候补',result.items[0].effectiveStem===alternate,'候补',result.reason)
+          record('候补',result.status==='未定'?null:result.items[0].effectiveStem===alternate,'候补',result.reason)
         }
         if(key==='丙戌') result.assist='癸'
         if(key==='丙辰') result.assist='庚'

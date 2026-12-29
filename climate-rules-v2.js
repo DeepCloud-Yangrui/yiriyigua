@@ -96,7 +96,7 @@ const FolkClimateRulesV2=(()=>{
   const predicates={
     甲卯:'水旺 土重',甲巳:'庚盛',甲未:'木局 木旺 庚盛',甲申:'癸阻隔 丁壬合化',
     甲酉:'木局',甲亥:'壬多',乙辰:'水局',乙午:'金水多 半月 夏至 火局',乙未:'金水多 大暑 水局',
-    乙申:'庚少',乙亥:'木局 水多 戊多',丙申:'壬多 戊多',丙亥:'木旺 水旺 火旺 壬多',丙子:'壬多 水多',
+    丙寅:'火局',乙申:'庚少',乙亥:'木局 水多 戊多',丙申:'壬多 戊多',丙亥:'木旺 水旺 火旺 壬多',丙子:'壬多 水多',
     丙丑:'土重',丁寅:'丁壬合化 木旺',丁辰:'木局',丁午:'火局',丁未:'木局 水局',
     丁酉:'辛盛',丁戌:'戊多',丁丑:'己多 甲己合化',丁子:'从杀例外 癸旺 丁壬合化',
     戊戌:'戊癸合化',己寅:'壬多 甲多',己卯:'甲己合化 木局 乙庚合化',己酉:'金局',己亥:'水旺 壬多',
@@ -123,7 +123,10 @@ const FolkClimateRulesV2=(()=>{
     const item=direct[key]||complex[key]
     const [checks=[],extra=[],label='',limit='']=item||[]
     const scope=direct[key]?'明文':complex[key]?'复杂':notes[key]?'仅说明':'继承'
-    return Object.freeze({key,sourceId,revision,base,scope,decision:decisions[key],checks:Object.freeze(checks),
+    const substituteGuard=['丙寅','辛午'].includes(key)?'火局':null
+    // 戌中固定藏辛，不能在复核版继续发布全盘无金的入口。
+    const branches=key==='戊戌'?Object.freeze(base.branches.filter(b=>!b.conditions.includes('noMetal'))):base.branches
+    return Object.freeze({key,sourceId,revision,base,branches,substituteGuard,scope,decision:decisions[key],checks:Object.freeze(checks),
       extra:Object.freeze(key==='甲戌'?[16]:key==='己戌'?[4]:extra),label,limit,note:notes[key],
       predicates:Object.freeze(predicates[key]?.split(' ')||[])})
   }
