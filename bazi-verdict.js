@@ -3,7 +3,7 @@
 // 统一八字意见只在本次三术事实齐备后执行。主术选择、候选与区内顺序都不进入此处。
 const FolkBaziVerdict=(()=>{
   const node=typeof module!=='undefined' && module.exports
-  const version='fusion-2.0', revision='verdict-1'
+  const revision='verdict-1', nextRevision='verdict-2'
   const unique=list=>[...new Set(list)]
   const rootTests=['visible-rooted','other-visible-rooted','hidden','chen-xu-hidden']
   const baseId='bazi.facts.schools.balance'
@@ -63,8 +63,11 @@ const FolkBaziVerdict=(()=>{
 
   function resolveBazi(facts,need,timeline,pack) {
     const registry=node?require('./rule-versions'):FolkRuleVersions
-    if (pack!==registry.getRulePack(version) || pack.revision!==revision || pack.strategy!=='verdict' ||
-        pack.conditionRevision!=='conditions-1') throw Error('八字裁决规则版本或修订不符')
+    const modern=pack?.version==='fusion-2.1'
+    const version=modern?'fusion-2.1':'fusion-2.0'
+    const expected=modern?nextRevision:revision
+    if (pack!==registry.getRulePack(version) || pack.revision!==expected || pack.strategy!=='verdict' ||
+        pack.conditionRevision!==(modern?'conditions-2':'conditions-1')) throw Error('八字裁决规则版本或修订不符')
     const {elements,stemElements}=node?require('./chart'):FolkChart
     const {structureEvidence,bridgeEvidence}=node?require('./bazi'):FolkBazi
     const {timeResponse}=node?require('./bazi-time'):FolkBaziTime
@@ -127,9 +130,9 @@ const FolkBaziVerdict=(()=>{
       record(layer.label??layer.key,'当期响应',layer.reason,layer.factIds,['bazi-response'],layer.adopted,layer.reason)
     const sourceIds=unique(['bazi-verdict','bazi-response',...evidence.flatMap(e=>e.sourceIds)])
     const factIds=unique(evidence.flatMap(e=>e.factIds))
-    return {version,revision,directions,prioritySource,preferredElements,reasonCode,reason,disagreements,
+    return {version,revision:expected,directions,prioritySource,preferredElements,reasonCode,reason,disagreements,
       limitations,structure,bridges,response,evidence,ignored,sourceIds,factIds}
   }
-  return Object.freeze({revision,resolveBazi})
+  return Object.freeze({revision,nextRevision,resolveBazi})
 })()
 if (typeof module!=='undefined') module.exports=FolkBaziVerdict

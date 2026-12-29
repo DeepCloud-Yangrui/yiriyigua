@@ -231,6 +231,13 @@ const FolkCatalog = (() => {
   software('bazi-response','同干响应与暂停','fusion-2.0','bazi-time.js#timeResponse',
     '流月与可定位的大运或流年同现待补天干时暂停优先。流日保留原列，流时仅解读。',['bazi-response','fusion-2.0'])
 
+  software('fusion-2.1','融合版 2.1 · 调候复核','fusion-2.1','rule-versions.js#getRulePack',
+    '手动选择的复核版。保留扶抑方向与最高同序组限制。')
+  software('climate-conditions-2','调候专段与待核项','fusion-2.1','climate-need-v2.js#assessClimateV2',
+    '本命核对原段与补段。明暗、通根和专段候补分开，争议影响取序时停止额外优先。',['climate-conditions-2','fusion-2.1'])
+  software('climate-predicates','调候条件的成立与排除','fusion-2.1','climate-predicates.js#evaluatePredicate',
+    '条件按成立、不成立和未能判断记录。齐支不直接认作成化。',['climate-predicates','fusion-2.1'])
+
   for (const entries of byRule.values()) Object.freeze(entries)
   const all=Object.freeze([...byId.values()])
   const count=review=>all.filter(entry=>entry.review===review).length

@@ -2,6 +2,7 @@
 
 const FolkClimateEvidence=(()=>{
   const node=typeof module!=='undefined' && module.exports
+  if(!node && (typeof FolkBaziFacts==='undefined' || !FolkBaziFacts || typeof FolkClimateNeed==='undefined' || !FolkClimateNeed)) return null
   const {buildBazi}=node?require('./bazi-facts'):FolkBaziFacts
   const {stemEvidence}=node?require('./climate-need'):FolkClimateNeed
   const stems='甲乙丙丁戊己庚辛壬癸'
@@ -24,6 +25,6 @@ const FolkClimateEvidence=(()=>{
       key:fresh.dayStem+fresh.monthBranch,elsewhere:hidden.filter((_,i)=>i!==1).join(''),
       relations:fresh.relations,clock:natal.chart.times?.clock}
   }
-  return {collectEvidence}
+  return Object.freeze({revision:'conditions-2',collectEvidence})
 })()
 if(typeof module!=='undefined') module.exports=FolkClimateEvidence

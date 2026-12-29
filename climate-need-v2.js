@@ -2,8 +2,10 @@
 
 const FolkClimateNeedV2=(()=>{
   const node=typeof module!=='undefined' && module.exports
+  if(!node && (typeof FolkClimateNeed==='undefined' || !FolkClimateNeed || typeof FolkClimateEvidence==='undefined' || !FolkClimateEvidence || typeof FolkClimatePredicates==='undefined' || !FolkClimatePredicates)) return null
   const old=node?require('./climate-need'):FolkClimateNeed
   const {collectEvidence}=node?require('./climate-evidence'):FolkClimateEvidence
+  const {evaluatePredicate}=node?require('./climate-predicates'):FolkClimatePredicates
   const revision='conditions-2'
   // 只核可观察的配置，不能根据说明文字推导旺衰。
   function literal(token,f){
@@ -11,6 +13,12 @@ const FolkClimateNeedV2=(()=>{
     const s=token.at(-1),show=v.includes(s),hide=h.some(col=>col.includes(s))
     const count=x=>v.filter(t=>t===x).length
     switch(token){
+      case '财透':return v.some(t=>'戊己'.includes(t))
+      case '木透':return v.some(t=>'甲乙'.includes(t))
+      case '水透':return v.some(t=>'壬癸'.includes(t))
+      case '金透':return v.some(t=>'庚辛'.includes(t))
+      case '无土支':return !/[辰戌丑未]/.test(b)
+      case '见金或水':return /[庚辛壬癸]/.test(v.join('')+h.join(''))
       case '一二庚':return [1,2].includes(count('庚'))
       case '重壬':return count('壬')>=2
       case '二壬':return count('壬')===2
@@ -38,8 +46,10 @@ const FolkClimateNeedV2=(()=>{
         rule.base?.key!==rule.key || rule.sourceId!=='qtbj.'+facts.key)
       return {revision,status:'未定',reason:'四柱证据或条目不全。',branch:null,required:[],pending:[],
         items:[],conditions:[],preferredElements:[],factIds:[],sourceIds:[],checks:[],blockedBy:[],alternatives:[]}
-    const raw=old.assessClimate({...natal,conditions:undefined,relations:facts.relations},rule.base)
-    const result={...raw,revision,checks:[],blockedBy:[],alternatives:[]}
+    const actual={...natal,conditions:undefined,relations:facts.relations}
+    const raw=old.assessClimate(actual,rule.base)
+    const {climateReference}=node?require('./sources'):FolkSources
+    const result={...raw,...climateReference(rule),revision,checks:[],blockedBy:[],alternatives:[]}
     if(rule.scope==='继承') return result
     const {key,visible,hidden,branches,elsewhere}=facts
     const shows=s=>visible.includes(s)
@@ -64,21 +74,44 @@ const FolkClimateNeedV2=(()=>{
     function adopt(required,assist,description,substitutes={}){
       const match={branch:key+'.专段',required:[...required],assist,conditions:[],reason:description}
       const spec={criteria:rule.base.criteria,substitutes}
-      const checked=old.assessMatched(natal,spec,match,{...result,...match},raw.segment)
+      const checked=old.assessMatched(actual,spec,match,{...result,...match},raw.segment)
       Object.assign(result,checked)
+      record('采用专段',true,'改变必要项',description+'。仅调整核对条件，是否细分另查裁决。')
       result.reason=description+'。'+checked.reason
+    }
+    if(rule.note){
+      record('异文',null,'仅说明',rule.note)
+      return result
+    }
+    const tests={}
+    for(const name of rule.predicates){
+      const c=evaluatePredicate(name,facts)
+      c.sourceIds.push('climate-predicates')
+      if(!result.sourceIds.includes('climate-predicates')) result.sourceIds.push('climate-predicates')
+      tests[name]=c.value
+      result.checks.push({...c,id:key+'.判据.'+name,reason:name+' · '+c.reason})
+      result.factIds=[...new Set([...result.factIds,...c.factIds])]
     }
     if(rule.checks.length){
       const bits=rule.checks.map(token=>literal(token,facts))
       const hit=bits.every(Boolean)
       const names=rule.checks.map((t,i)=>t+(bits[i]?'有据':'不符')).join('、')
       record('专段',hit,'仅说明',names+'。'+rule.label+'。'+rule.limit+'。')
-      const relevant=new Set([...rule.checks.join(''),...rule.label].filter(s=>facts.byStem[s]))
-      result.details=[...relevant].map(stem=>{
+      result.details=Object.keys(facts.byStem).map(stem=>{
         const {visible,hidden}=facts.byStem[stem]
         const places=[...visible,...hidden].map(p=>p.label)
         return stem+'（'+(places.join('、')||'未另见')+'）'
       })
+      const ties=facts.relations.filter(r=>r.status==='成立'||r.status==='合而未化')
+      if(ties.length){
+        result.details.push('干支关系 '+ties.map(r=>r.label+'（'+r.status+'）').join('、'))
+        if(!result.factIds.includes('bazi.facts.natal.relations')) result.factIds.push('bazi.facts.natal.relations')
+      }
+      if(key==='癸酉' && hit){
+        const indices=actual.pillars.filter(p=>'丙辛'.includes(p.stem)).map(p=>p.index)
+        const gaps=indices.flatMap(i=>indices.filter(j=>j>i && actual.pillars[i].stem!==actual.pillars[j].stem).map(j=>j-i-1))
+        result.details.push('丙辛中间隔柱数 '+gaps.join('、')+'，不能仅据间距认定合化')
+      }
       if(hit){
         if(key==='乙申') adopt('己','丙癸','丙癸明暗均缺，按申月专段查己')
         if(key==='丙寅'||key==='丙巳'||key==='丁申'){
@@ -100,6 +133,19 @@ const FolkClimateNeedV2=(()=>{
           return stop('另取','未定',rule.label+'。跨五行另取未作等价替代，暂不细分。')
         }
       }
+    }
+    // 只有可以排除竞争条件的分支进入决策。支形齐备不作成化。
+    if(key==='甲未') result.alternatives=['通常丁先庚后（第5段）','木盛先庚（第5、8段与徐注对读）','庚盛先丁（第5、8段）']
+    if(key==='庚巳') result.alternatives=['壬调和（第1段）','戊配合（第1段）','丙相佐（第1、2段）','金局转强后审丁（第2、3段）']
+    if(key==='丙亥'){
+      result.alternatives=['木旺审庚','水旺审戊','火旺审壬']
+      // 亥中固定藏壬，不能依靠全无壬排除壬多，三条路径继续待核。
+    }
+    const d=rule.decision
+    if(d && (!d.when || literal(d.when,facts)) && (!d.unresolvedOnly || !raw.branch)){
+      const excluded=d.exclude.every(id=>tests[id]===false)
+      if(!excluded && d.block) return stop(d.block,'未定',d.reason)
+      if(excluded && d.required) adopt(d.required,d.assist||'',d.reason)
     }
     if(key==='癸丑' && branches.includes('子') && shows('癸') && shows('丙'))
       return stop('寒阻','受制','子丑同见，另有癸透。即使丙透也不能据此认定解冻。','丙')

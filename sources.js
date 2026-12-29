@@ -12,6 +12,12 @@ const FolkSources = (() => {
   const climate=(day,month)=>table?.lookup(day,month)??null
   const climateEntries=()=>table?.all??[]
 
+  // 补段属于第二版对读，不改底本的段号，也不改旧记录。
+  function climateReference(rule){
+    return {locator:rule.base.locator,extra:[...rule.extra],scope:rule.scope,
+      sourceIds:[rule.sourceId,'climate-conditions-2']}
+  }
+
   // 紫微研习社《十四主星》所列五行，保留复合记法，不从亮度或四化推定五行。
   const nature=new Map(Object.entries({
     紫微:'己土',天机:'乙木',太阳:'丙火',武曲:'辛金',天同:'壬水',廉贞:'丁火',天府:'戊土',
@@ -27,6 +33,6 @@ const FolkSources = (() => {
     'fusion-cross':'软件约定 · 跨术关系不再计票',
     'fusion-resolve':'软件约定 · 同源合并，保留冲突，每术最多一个方向'
   })
-  return {fusionRules,climate,climateEntries,starNature,lineEntries,lineEntry}
+  return {fusionRules,climateReference,climate,climateEntries,starNature,lineEntries,lineEntry}
 })()
 if(typeof module!=='undefined') module.exports=FolkSources

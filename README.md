@@ -4,12 +4,12 @@
 
 在浏览器里排八字和紫微斗数命盘，按指定时刻或报数起卦。你可以单独读卦、查调候，也可以对照三术对同一五行的不同判断。需要模拟时，点开任意一个号码就能复查它在七步中的取出过程。
 
-**[下载离线版（ZIP）](https://github.com/DeepCloud-Yangrui/yiriyigua/archive/refs/heads/main.zip)** · [三术判断](docs/rules/fusion-1.md) · [七步复算](docs/rules/mapping.md) · [调候出处表](docs/rules/climate.md) · [调候条件表](docs/rules/climate-conditions.md) · [验收记录](docs/rules/acceptance.md)
+**[下载含 2.1 的离线版（ZIP）](https://github.com/DeepCloud-Yangrui/yiriyigua/archive/refs/heads/2026-12-29-yiriyigua-climate-86.zip)** · [三术判断](docs/rules/fusion-1.md) · [七步复算](docs/rules/mapping.md) · [调候出处表](docs/rules/climate.md) · [调候条件表](docs/rules/climate-conditions.md) · [验收记录](docs/rules/acceptance.md)
 
 下载后把整个压缩包解压，用 Chrome 或 Edge 打开文件夹里的 `index.html`。不用安装软件或启动服务器，断网也能用。
 
 > [!NOTE]
-> 个人排盘默认使用 **[融合版 2.0](docs/rules/fusion-2.0.md)（`fusion-2.0`）**，主术默认选「综合」。排盘后可在「模拟规则」中手动切换全部六个版本。首页的历史示例固定为经典版，便于复查原来的 09。所有解读均在本地生成。
+> 个人排盘默认使用 **[融合版 2.0](docs/rules/fusion-2.0.md)（`fusion-2.0`）**，主术默认选「综合」。排盘后可在「模拟规则」中手动选择[融合版 2.1](docs/rules/fusion-2.1.md)复核调候，也可以切回其余版本，共七个版本。首页的历史示例固定为经典版，便于复查原来的 09。所有解读均在本地生成。
 >
 > 取数规则由本项目自行设计，仅供民俗娱乐。没有证据表明这套方法能提高中奖概率，请勿据此购彩。
 
@@ -48,6 +48,7 @@
 | 模拟规则 | 适用场景 |
 | --- | --- |
 | [融合版 2.0](docs/rules/fusion-2.0.md)（默认） | 八字只给一个方向。可查看格局限制、同干响应和通关路径 |
+| [融合版 2.1](docs/rules/fusion-2.1.md)（手动） | 复核专段、候补和例外，查看哪些条件已排除、哪些仍待核 |
 | [融合版 1.2](docs/rules/fusion-1.2.md) | 先看分段、透藏、根气和替代。原局确实待补，才考虑细分 |
 | [融合版 1.1](docs/rules/fusion-1.1.md) | 只在最高并列组，按与扶抑同向的单一调候首用细分一次 |
 | 融合版 `fusion-1` | 先按三术意见分类，再看主术、取象与流日。动爻在同序组内定位 |
@@ -56,7 +57,7 @@
 
 切换版本后，页面会清空旧结果，请重新生成。要复查原融合版的结果，选「融合版 · fusion-1」。经典版和修正版请改用时间起卦并点「回到午时」。清空表单或载入档案后，默认恢复为融合版 2.0、综合模式。
 
-如果 2.0 的执行文件缺失或修订不匹配，页面会提示「不可用」，仅按原融合版展示可用解读。请重新解压完整目录，或手动选择可用版本后再生成。
+如果 2.1 不可用，请先检查解压目录是否完整。可以继续用 2.0，无需迁移档案。若 2.0 的执行文件缺失或修订不匹配，页面会提示「不可用」，仅按原融合版展示可用解读。请重新解压完整目录，或手动选择可用版本后再生成。
 
 ## 对照一次调候如何改变取序
 
@@ -68,7 +69,17 @@
 
 想核对 2.0 的通关路径，可把出生日期改为 **2000-06-07**，其余设置不变。第 6 步从 `04 05 09 10` 收窄到 `05 10`，两次定位都取 **10**。查看「原组」和「最终组」就能看出区别。再把外应偏移固定为 1，1.2 第 6 步取 04，2.0 取 05。
 
-各融合版均以扶抑决定八字方向。调候与扶抑相反时，保留分歧和出处，不额外投票。2.0 只有在调候所需均已满足时才考虑通关。大运或流年与流月同时出现待补的同一干时，可暂停该项优先。流日仍只用原有排序列，流时只供解读。
+各融合版均以扶抑决定八字方向。调候与扶抑相反时，保留分歧和出处，不额外投票。2.0 和 2.1 只有在调候所需均已满足时才考虑通关。大运或流年与流月同时出现待补的同一干时，可暂停该项优先。流日仍只用原有排序列，流时只供解读。
+
+## 用 2.1 复核同一张盘
+
+用女、北京时间 **1973-05-10 00:00** 排盘，指定 **2025-11-01 12:00**，选综合、时间起卦，关闭外应偏移。
+
+1. 默认的 2.0 查丙巳，壬未见，判为「部分具备」。第 6 步在 `04 05 09 10` 中取第 4 位 **10**。
+2. 点「返回核盘」，在「模拟规则」选「融合版 2.1 · 调候复核」。打开调候说明，可以看到原段、补段和癸的透藏位置。此例可用有根的癸代壬，判为「已有」。
+3. 再生成并查看第 6 步。金符合唯一通关条件，原组缩为 `04 09`，取第 2 位 **09**。调候和通关合计只用一次优先。手动切回 2.0 可复现原结果。
+
+[逐条复核表](docs/rules/climate-conditions-2.md)列出 46 条明文、36 条复杂条件和 4 条保留争议的解释。[120 盘对照](docs/rules/fusion-2.1.md)另列全部组合。某项条件可以核实，也可能不足以确定用干次序。例如甲未可以核对亥卯未是否齐备，木势仍有疑问时保留「未定」。
 
 ## 查一个调候条目
 
@@ -119,15 +130,18 @@
 <details>
 <summary>开发与测试</summary>
 
-[chart.js](chart.js) 排盘，[meihua.js](meihua.js) 起卦，[climate.js](climate.js) 按日干月支查调候，[rule-versions.js](rule-versions.js) 登记版本和修订，[climate-need.js](climate-need.js) 查原局需求，[bazi-verdict.js](bazi-verdict.js) 统一八字判断，[climate-choice.js](climate-choice.js) 细分最高并列组，[replay.js](replay.js) 复算融合七步，[schedule.js](schedule.js) 解析测算日期并提供开奖日提醒，[app.js](app.js) 负责页面交互。
+[chart.js](chart.js) 排盘，[meihua.js](meihua.js) 起卦，[climate.js](climate.js) 按日干月支查调候，[rule-versions.js](rule-versions.js) 登记版本和修订，[climate-need.js](climate-need.js) 查原局需求，[climate-need-v2.js](climate-need-v2.js) 复核专段和例外，[bazi-verdict.js](bazi-verdict.js) 统一八字判断，[climate-choice.js](climate-choice.js) 细分最高并列组，[replay.js](replay.js) 复算融合七步，[schedule.js](schedule.js) 解析测算日期并提供开奖日提醒，[app.js](app.js) 负责页面交互。
 
 在仓库根目录用 Node.js 24 运行单元测试。需要逐盘查差异时，设置环境变量 `FOLK_COMPARISON=1`，再运行 `node --test tests/fusion-comparison.test.cjs`。
 
 ```sh
 node --test tests/*.test.cjs
+node tests/climate-v2-matrix.cjs --baseline
+node tests/climate-v2-matrix.cjs --compare
+node tests/climate-v2-matrix.cjs --reachability
 ```
 
-浏览器测试需要本机安装 Chrome，并能从 `node_modules` 或 `NODE_PATH` 加载 `playwright-core`（本轮验证使用 1.62.1）。以下七套测试使用隔离环境和样例资料。
+浏览器测试需要本机安装 Chrome，并能从 `node_modules` 或 `NODE_PATH` 加载 `playwright-core`（本轮验证使用 1.62.1）。以下八套测试使用隔离环境和样例资料。
 
 ```sh
 node tests/browser.cjs
@@ -137,6 +151,7 @@ node tests/fusion-browser.cjs
 node tests/reading-browser.cjs
 node tests/climate-browser.cjs
 node tests/upgrade-browser.cjs
+node tests/climate-v2-browser.cjs
 ```
 
 网页离线使用 [lunar-javascript 1.7.9](https://www.npmjs.com/package/lunar-javascript/v/1.7.9) 和 [iztro 2.7.1](https://www.npmjs.com/package/iztro/v/2.7.1)。[许可说明](vendor/LICENSES.txt)与原始文件都在 `vendor` 目录下。核对 SHA-256 时请保留原始换行符。

@@ -127,3 +127,12 @@ test('手动切换不改变 2.0 默认入口，不能偷换上下文',()=>{
     assert.equal(derive(chart,date).version,'fusion-2.0')
   }
 })
+
+test('手动版 2.1 与默认版使用各自的裁决和调候修订',()=>{
+  for(const [v,rev,c] of [['fusion-2.1','verdict-2','conditions-2'],['fusion-2.0','verdict-1','conditions-1']]){
+    const result=v==='fusion-2.0'?derive(chart,date):derive(chart,date,{version:v})
+    assert.equal(result.version,v)
+    assert.equal(result.readings.baziVerdict.revision,rev)
+    assert.equal(result.readings.climateNeed.revision,c)
+  }
+})

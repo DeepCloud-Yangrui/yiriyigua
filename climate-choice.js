@@ -9,6 +9,8 @@ const FolkClimateChoice = (() => {
   function supports(pack) {
     if (pack?.climateRevision!=='qtbj-2294674' || pack.isFusion!==true) return false
     if (pack.version===version) return pack.revision===revision && pack.strategy==='first'
+    if (pack.version==='fusion-2.1') return pack.revision==='verdict-2' && pack.strategy==='verdict' &&
+      pack.conditionRevision==='conditions-2'
     if (pack.version==='fusion-2.0') return pack.revision==='verdict-1' && pack.strategy==='verdict' &&
       pack.conditionRevision==='conditions-1'
     return pack.version==='fusion-1.2' && pack.revision==='need-1' && pack.strategy==='need' &&
@@ -105,7 +107,7 @@ const FolkClimateChoice = (() => {
     if (pack.strategy==='verdict') {
       // 裁决只在核盘时做一次。某一步无法入组也不能另换一条优先路径。
       const v=readings.baziVerdict
-      if (v?.revision!==pack.revision || readings.climateNeed?.revision!==pack.conditionRevision)
+      if ((pack.version==='fusion-2.1' && v?.version!==pack.version) || v?.revision!==pack.revision || readings.climateNeed?.revision!==pack.conditionRevision)
         throw Error('八字裁决或调候需求修订不一致')
       const {preferredElements,prioritySource,disagreements,reasonCode,reason,factIds,sourceIds}=v
       return {version:pack.version,revision:v.revision,ruleId:'bazi-verdict',

@@ -67,11 +67,14 @@ const FolkFusionInput = (() => {
       if (!registry.available(ctx.version)) throw Error('缺少本版执行模块，请切回可用版本')
       const choice=node?require('./climate-choice'):FolkClimateChoice
       if (pack.conditionRevision) {
-        const rules=node?require('./climate-rules'):FolkClimateRules
-        const need=node?require('./climate-need'):FolkClimateNeed
+        const modern=pack.conditionRevision==='conditions-2'
+        const lookup=modern?(node?require('./climate-rules-v2'):FolkClimateRulesV2).ruleForV2:
+          (node?require('./climate-rules'):FolkClimateRules).ruleFor
+        const assess=modern?(node?require('./climate-need-v2'):FolkClimateNeedV2).assessClimateV2:
+          (node?require('./climate-need'):FolkClimateNeed).assessClimate
         const natal=readings.bazi?.facts?.natal
-        const rule=natal?rules.ruleFor(natal.dayStem,natal.monthBranch,pack.conditionRevision):null
-        readings.climateNeed=rule?need.assessClimate(natal,rule):{
+        const rule=natal?lookup(natal.dayStem,natal.monthBranch,pack.conditionRevision):null
+        readings.climateNeed=rule?assess(natal,rule):{
           revision:pack.conditionRevision,status:'未定',reason:'未取得本命或相应条目，保留原组。',
           items:[],pending:[],required:[],preferredElements:[],factIds:[],sourceIds:[],conditions:[]}
       }
@@ -134,7 +137,7 @@ const FolkFusionInput = (() => {
 
   function baziFor(f,e,verdict) {
     if (verdict) {
-      // 2.0 的依据、分歧与限制留在独立诊断中，候选只读一次最终方向。
+      // 裁决的依据、分歧与限制留在独立诊断中，候选只读一次最终方向。
       const direction=verdict.directions[e]??'无法判断'
       const refs=['baziVerdict.directions.'+e,...verdict.factIds]
       const row=finding('bazi','verdict','本命',e,'扶抑'+direction,direction,
@@ -199,7 +202,7 @@ const FolkFusionInput = (() => {
     if (!Number.isInteger(stage) || stage<1 || stage>7 || (stage<=5)!==(zone==='front'))
       throw Error('步号与分区不符')
     let verdict
-    if (readings.ctx?.version==='fusion-2.0') {
+    if (['fusion-2.0','fusion-2.1'].includes(readings.ctx?.version)) {
       const registry=node?require('./rule-versions'):FolkRuleVersions
       const pack=registry.getRulePack(readings.ctx.version)
       verdict=readings.baziVerdict

@@ -10,9 +10,9 @@ test('120 条来源与独立预期一致，补段和主段分开',()=>{
     const rule=ruleForV2(...r.key)
     assert.equal(rule.sourceId,'qtbj.'+r.key)
     assert.deepEqual(rule.base.paragraphs,r.paragraphs)
-    if(r.group==='A'){
-      assert.deepEqual(rule.extra,r.extra,r.key)
-      assert.equal(rule.scope,'明文')
+    assert.deepEqual(rule.extra,r.extra,r.key)
+    if(['A','B'].includes(r.group)){
+      assert.equal(rule.scope,r.group==='A'?'明文':'复杂')
       assert.ok(rule.checks.length)
     }
   }

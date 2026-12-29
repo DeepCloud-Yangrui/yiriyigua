@@ -15,6 +15,7 @@ const FolkRuleVersions=(()=>{
   register('fusion-1.1','choice-1','first',true)
   register('fusion-1.2','need-1','need',true,'conditions-1')
   register('fusion-2.0','verdict-1','verdict',true,'conditions-1')
+  register('fusion-2.1','verdict-2','verdict',true,'conditions-2')
 
   const fusionVersions=Object.freeze([...packs.keys()].filter(isFusion))
   function isFusion(version) { return packs.get(version)?.isFusion===true }
@@ -33,14 +34,28 @@ const FolkRuleVersions=(()=>{
       if (version!=='fusion-1.1') {
         const rules=node?require('./climate-rules'):FolkClimateRules
         const need=node?require('./climate-need'):FolkClimateNeed
-        if (rules.revision!==pack.conditionRevision || need.revision!==pack.conditionRevision ||
+        if (rules.revision!=='conditions-1' || need.revision!=='conditions-1' ||
           typeof rules.ruleFor!=='function' || typeof need.assessClimate!=='function') return false
       }
-      if (version==='fusion-2.0') {
+      if (version==='fusion-2.1') {
+        const rules=node?require('./climate-rules-v2'):FolkClimateRulesV2
+        const need=node?require('./climate-need-v2'):FolkClimateNeedV2
+        const predicates=node?require('./climate-predicates'):FolkClimatePredicates
+        const evidence=node?require('./climate-evidence'):FolkClimateEvidence
+        const sources=node?require('./sources'):FolkSources
+        if (typeof sources.climateReference!=='function') return false
+        const base=node?require('./climate-need'):FolkClimateNeed
+        if (![rules,need,predicates,evidence].every(m=>m?.revision===pack.conditionRevision) ||
+            typeof rules.ruleForV2!=='function' || typeof need.assessClimateV2!=='function' ||
+            typeof predicates.evaluatePredicate!=='function' || typeof evidence.collectEvidence!=='function' ||
+            typeof base.assessMatched!=='function' || typeof base.stemEvidence!=='function' ||
+            typeof base.birthSegment!=='function') return false
+      }
+      if (pack.strategy==='verdict') {
         const resolver=node?require('./bazi-verdict'):FolkBaziVerdict
         const bazi=node?require('./bazi'):FolkBazi
         const time=node?require('./bazi-time'):FolkBaziTime
-        if (resolver.revision!==pack.revision || typeof resolver.resolveBazi!=='function' ||
+        if ((version==='fusion-2.1'?resolver.nextRevision:resolver.revision)!==pack.revision || typeof resolver.resolveBazi!=='function' ||
             typeof bazi.structureEvidence!=='function' || typeof bazi.bridgeEvidence!=='function' ||
             typeof time.timeResponse!=='function') return false
       }

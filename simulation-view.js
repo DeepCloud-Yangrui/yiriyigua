@@ -86,6 +86,7 @@ const FolkSimulationView=(()=>{
     const primary=r.ctx.policy==='combined'?'综合不分主次':names[r.ctx.policy]+chosen.decision.directions[r.ctx.policy]
     const day=['在前','居中','在后'][chosen.keys[3]]
     return `${FolkReaderView.climateNote(r,f.reason)}
+      ${s.version==='fusion-2.1'?'<p>调候复核 · '+r.climateNeed.status+'。'+r.baziVerdict.reason+'</p>':''}
       <p>原组四列同序　融合类别「${chosen.decision.category}」，主术方向「${primary}」，当步取象${chosen.keys[2]?'不同':'相同'}，流日细分${day}。</p>
       <div class="refinement" data-changed="${f.changed}"><b>${status}</b>
         <p>${original}</p><p>${final}</p></div>

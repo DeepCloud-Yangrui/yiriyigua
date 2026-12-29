@@ -3,6 +3,7 @@
 // 证明“字面条件成立”与“已经起作用”是两件事。仅在有明确反证时排除。
 const FolkClimatePredicates=(()=>{
   const node=typeof module!=='undefined' && module.exports
+  if(!node && (typeof FolkClimateNeed==='undefined' || !FolkClimateNeed || typeof FolkChart==='undefined' || !FolkChart)) return null
   const {birthSegment}=node?require('./climate-need'):FolkClimateNeed
   const {stemElements}=node?require('./chart'):FolkChart
   const sets={木局:['亥卯未','寅卯辰'],火局:['寅午戌','巳午未'],水局:['申子辰','亥子丑'],金局:['巳酉丑','申酉戌']}

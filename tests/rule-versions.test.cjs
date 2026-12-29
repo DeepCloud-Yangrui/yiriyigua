@@ -41,3 +41,13 @@ test('改动前的原始七步能完整复算，换规则或换上下文都拒�
     assert.throws(()=>replay(ctx(v),collect(ctx(v)),steps))
   }
 })
+
+test('手动版精确匹配两处修订与底本',()=>{
+  const {supports}=require('../climate-choice')
+  const pack=getRulePack('fusion-2.1')
+  assert.deepEqual(pack,{version:'fusion-2.1',revision:'verdict-2',strategy:'verdict',conditionRevision:'conditions-2',
+    isFusion:true,climateRevision:'qtbj-2294674',casting:['time','numbers']})
+  assert.ok(supports(pack))
+  for (const change of [{revision:'verdict-1'},{conditionRevision:'conditions-1'},{climateRevision:'unknown'}])
+    assert.equal(supports({...pack,...change}),false)
+})
