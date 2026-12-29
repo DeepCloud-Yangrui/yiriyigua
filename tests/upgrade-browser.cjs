@@ -43,7 +43,17 @@ async function session(browser,width,missing,check){
   await p.locator('.timeMode label').last().click()
   await p.locator('.gender label').last().click()
   await p.click('#profile [type=submit]')
-  assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
+  assert.equal(await p.inputValue('#ruleVersion'),verdictVersion)
+  const unavailable=['bazi-verdict','verdictRevision','climate-need','climate-rules','rule-versions','climate-choice'].includes(missing)
+  assert.equal(await p.locator(verdictOption).evaluate(el=>el.disabled),unavailable)
+  if(unavailable){
+    assert.ok(await p.isDisabled('#generate'))
+    assert.match(await p.textContent('#fusionReason'),/2\.0.*不可用.*手动/)
+    assert.equal(await p.locator('.ball').count(),0)
+  } else {
+    assert.match(await p.locator('#ruleVersion option:checked').textContent(),/2\.0.*默认/)
+    assert.equal(await p.locator('#content .bazi-verdict').count(),1)
+  }
   assert.equal(await p.locator(option).count(),1)
   assert.equal(await p.locator(needOption).count(),1)
   assert.equal(await p.locator(verdictOption).count(),1)
@@ -214,7 +224,7 @@ async function upgrade(p){
   await p.selectOption('#castingMode','numbers')
   await p.fill('#reportUpper','8')
   await p.fill('#reportLower','16')
-  assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
+  assert.equal(await p.inputValue('#ruleVersion'),verdictVersion)
   await select(version)
   await enter('#generate')
   await enter('#readReport')
@@ -315,7 +325,7 @@ async function checkVerdict(p){
     await enter('#profile [type=submit]')
     assert.equal(await p.inputValue('#ruleVersion'),verdictVersion)
   }
-  await select(verdictVersion)
+  // 直接使用初始版本，不通过手动选择掩盖默认入口问题。
   await update('2000-06-07','12:00')
   const original=await read('#content .bazi-verdict')
   assert.match(original,/格局.*通关.*火→土→金.*岁运.*优先来源.*通关.*土/s)
@@ -449,7 +459,8 @@ async function run(){
           assert.match(await p.textContent('#content'),/1\.1.*不可用/)
           assert.equal(await p.locator(needOption).evaluate(el=>el.disabled),missing!=='revision')
           assert.equal(await p.locator(verdictOption).evaluate(el=>el.disabled),missing!=='revision')
-          await p.press('#ruleVersion','ArrowDown')
+          await p.selectOption('#ruleVersion','fusion-1')
+          await p.press('#ruleVersion',missing==='revision'?'ArrowUp':'ArrowDown')
           assert.equal(await p.inputValue('#ruleVersion'),missing==='revision'?needVersion:'core-2.1')
           await p.selectOption('#ruleVersion','fusion-1')
           await p.click('#generate')

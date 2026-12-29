@@ -8,11 +8,13 @@ const core = require('./fixtures/core-2.1.json')
 const chart = chartFor(classic.birth,'clock')
 const {date} = classic
 
-test('历史演示不跟随个人版本，双参数入口默认按融合版综合排序',()=>{
+test('历史演示不跟随个人版本，双参数入口默认按融合版 2.0 综合排序',()=>{
   const personal=derive(chart,date)
-  assert.equal(personal.method.version,'fusion-1')
+  assert.equal(personal.method.version,'fusion-2.0')
   assert.equal(personal.policy,'combined')
-  assert.deepEqual(personal,derive(chart,date,{version:'fusion-1'}))
+  assert.deepEqual(personal,derive(chart,date,{version:'fusion-2.0'}))
+  assert.equal(personal.readings.baziVerdict.revision,'verdict-1')
+  assert.ok(personal.steps.every(s=>s.refinement.revision==='verdict-1'))
   assert.deepEqual(personal.steps.map(s=>s.value),[18,28,3,23,13,2,7])
   assert.deepEqual(derive(chart,date,{version:core.version}).steps.map(s=>s.value),core.order)
   const history=derive(chart,date,{version:classic.version})
@@ -20,6 +22,21 @@ test('历史演示不跟随个人版本，双参数入口默认按融合版综�
   assert.equal(history.method.version,classic.version)
   assert.equal(history.front[2],9)
   assert.deepEqual(derive(chart,date),personal)
+})
+
+test('不传版本也执行 2.0 通关，原融合版和两个过渡版本可单独复现',()=>{
+  const c=chartFor({date:'2000-06-07',time:'12:00',gender:'女'},'clock')
+  const options={external:{enabled:true,value:1}}
+  const auto=derive(c,date,options)
+  assert.equal(auto.version,'fusion-2.0')
+  assert.equal(auto.steps[5].refinement.prioritySource,'bridge')
+  assert.equal(auto.steps[5].value,5)
+  for (const version of ['fusion-1','fusion-1.1','fusion-1.2']) {
+    const manual=derive(c,date,{...options,version})
+    assert.equal(manual.version,version)
+    assert.equal(manual.steps[5].value,4)
+    assert.equal(manual.readings.baziVerdict,undefined)
+  }
 })
 
 test('增强快照仅供复核，未知版本与不相符的日期和时刻停止计算',()=>{
@@ -101,12 +118,12 @@ for(const f of [classic,core]) {
   })
 }
 
-test('新版显式指定且不可偷换上下文，不改变历史默认入口',()=>{
+test('手动切换不改变 2.0 默认入口，不能偷换上下文',()=>{
   const {makeContext}=require('../context')
   for (const version of require('../rule-versions').fusionVersions.slice(1)){
     const context=makeContext(chart,date,{version})
     assert.equal(derive(chart,date,{context}).version,version)
     assert.throws(()=>derive(chart,date,{context,version:'fusion-1'}),/不一致/)
-    assert.equal(derive(chart,date).version,'fusion-1')
+    assert.equal(derive(chart,date).version,'fusion-2.0')
   }
 })

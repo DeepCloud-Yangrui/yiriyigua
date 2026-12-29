@@ -69,7 +69,10 @@ async function run(){
       const sampleA={
         'classic-1':'06 08 09 21 23 03 05',
         'core-2.1':'04 06 07 20 22 05 12',
-        'fusion-1':'03 13 18 23 28 02 07'
+        'fusion-1':'03 13 18 23 28 02 07',
+        'fusion-1.1':'03 13 18 23 28 02 07',
+        'fusion-1.2':'03 13 18 23 28 02 07',
+        'fusion-2.0':'03 13 18 23 28 02 07'
       }
       for(const version of Object.keys(sampleA)){
         await p.selectOption('#ruleVersion',version)

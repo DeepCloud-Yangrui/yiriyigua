@@ -81,11 +81,11 @@
     <h3>3　选择测算日期</h3>
     <p>每日测算用北京时间今天，指定日期可选 1901 至 2100 年的公历日期。下期测算从明天起查找下一个候选日，跳过已知休市和日程冲突。默认取北京时间 12:00。当天点「取此刻」会固定当前时分。经典版和修正版仅在午时模拟。融合版支持指定时刻，也可以报两个 1 至 9999 的整数起卦。</p>
     <p>周一、三、六为常规开奖日。日程只作提醒，非开奖日和休市日也能模拟。离线日程核对至 ${calendar.checked}，无法自动同步临时调整，也无法判断是否已开奖。实际安排请以官方公告为准。</p>
-    <p>历史示例固定用经典版。个人默认用融合版，核盘后可以在「模拟规则」中切回修正版或经典版。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
+    <p>历史示例固定用经典版。个人排盘默认用融合版 2.0（综合）。在「模拟规则」中可改选融合版 1.2、1.1、原融合版、修正版或经典版。经典版按七步基础和定位，修正版再计体用、各步卦的五行与动爻偏移。点击号码可复算。取数映射是软件约定。</p>
     <p>融合版先按三术意见分组，再比主术、当步取象和流日。外应默认只作记录，勾选偏移后只改变最高同序组内的位置。报数起卦时不再使用外应偏移。换人、锁定或离开会清除观察原文。</p>
     <p>手动选「融合版 1.1」时，调候首用只在四项并列、全组扶抑支持且无冲突时细分不同五行。核盘只显示本命关系，生成后点号码查看该步原组与最终组。切回「融合版 · fusion-1」可用同样的输入重新推演。</p>
     <p>选「融合版 1.2」时，展开「调候条件」可查原条、节令分段、每个天干透出或藏在何处，以及能否替代。只让核实为待补的五行进入并列组比较。已有、部分具备、受制或条件不明时保留原组。</p>
-    <p>选「融合版 2.0」时，展开「八字裁决」查看通关路径、格局限制和各层岁运。调候已满足时才核对通关。流月与大运或流年同见待补天干时，本期暂停额外优先。八字对每个五行只给一个方向。</p>
+    <p>使用默认的「融合版 2.0」时，展开「八字裁决」查看通关路径、格局限制和各层岁运。调候已满足时才核对通关。流月与大运或流年同见待补天干时，本期暂停额外优先。八字对每个五行只给一个方向。</p>
     <p>在「看依据与出处」中展开解释，点击所引条目核对来源。顶部「典籍与规则」支持按卦爻、关键词和规则编号检索。全部解读在本地生成，关闭模拟也可以查看。</p>
     <h3>4　常用档案</h3>
     <p>填写资料后点「保存档案」，取一个昵称。首次保存时，为所有档案设置同一个密码。旧版用户点「加密已有档案」即可，无需重新录入。请妥善保管密码，忘记后无法找回。</p>
@@ -340,10 +340,17 @@
     if (!$('saveProfile').disabled)
       profileNote(selected?'修改只对本次生效，点「更新档案」可保存。':'')
   }
+  function upgradeReady(id) {
+    return typeof FolkRuleVersions!=='undefined' && FolkRuleVersions.available(id) &&
+      typeof FolkReading!=='undefined' && typeof FolkReaderView!=='undefined'
+  }
   function contextFor(chart,includeExternal=true) {
-    const options=simulation.options(version,policy)
+    // 默认版文件不完整时仍允许查阅基础资料。生成时必须使用用户选定的版本。
+    const selectedVersion=!includeExternal && version===defaultVersion && !upgradeReady(version)
+      ?'fusion-1':version
+    const options=simulation.options(selectedVersion,policy)
     if(!includeExternal) delete options.external
-    return FolkContext.makeContext(chart,target,{version,dateMode,time:clock.time,...options})
+    return FolkContext.makeContext(chart,target,{version:selectedVersion,dateMode,time:clock.time,...options})
   }
   simulation.bind(report=>{
     if (checkDay()) return
@@ -534,9 +541,9 @@
     const fusion=isFusion(version)
     const preview=!fusion && clock.time!=='12:00'
     const upgrade=(id,name)=>{
-      const ready=typeof FolkRuleVersions!=='undefined' && FolkRuleVersions.available(id) &&
-        typeof FolkReading!=='undefined' && typeof FolkReaderView!=='undefined'
-      return `<option value="${id}" ${ready?'':'disabled'}>${name}${ready?'':'（不可用）'}</option>`
+      const ready=upgradeReady(id)
+      const note=!ready?'（不可用）':id===defaultVersion?'（默认）':''
+      return `<option value="${id}" ${ready?'':'disabled'}>${name}${note}</option>`
     }
     const conflict=diffs && diffs[0].length>0
     const unique=diffs && diffs.filter(d=>d.length===0).length===1 && diffs.length===2
@@ -564,10 +571,11 @@
         </select></label></div>
       <hr>
       <label class="version-choice">模拟规则
-        <select id="ruleVersion" autocomplete="off"><option value="fusion-1">融合版 · fusion-1</option>
-          ${upgrade('fusion-1.1','融合版 1.1 · 首用细分')}
-          ${upgrade('fusion-1.2','融合版 1.2 · 条件核对')}
+        <select id="ruleVersion" autocomplete="off">
           ${upgrade('fusion-2.0','融合版 2.0 · 八字裁决')}
+          ${upgrade('fusion-1.2','融合版 1.2 · 条件核对')}
+          ${upgrade('fusion-1.1','融合版 1.1 · 首用细分')}
+          <option value="fusion-1">融合版 · fusion-1</option>
           <option value="core-2.1">修正版 · core-2.1</option><option value="classic-1">经典版 · classic-1</option></select>
       </label>
       <p id="fusionReason" class="warn" role="status" hidden></p>
@@ -601,7 +609,11 @@
       $('readFusion').onclick=()=>readPersonal(c,FolkFusionView,previewReadings)
       $('readBazi').onclick=()=>readPersonal(c,FolkBaziView,previewReadings)
       attachReport(previewContext,previewReadings,[],policy)
-      if(fusion) {
+      if(previewContext.version!==version) {
+        unavailable='融合版 2.0 不可用。当前仅按 fusion-1 展示可用解读，请手动选择其他版本后再模拟。'+
+          (FolkFusionView.state(previewReadings)||'')
+        if(previewReadings.missing.length) unavailable+='可在午时用时间起卦切回修正版。'
+      } else if(fusion) {
         contextFor(c)
         unavailable=FolkFusionView.state(previewReadings)
         if (unavailable && gua) unavailable+='如需模拟，可在「模拟规则」中选择修正版，回到 12:00 用时间起卦。'
@@ -630,7 +642,8 @@
     try {
       const input=fields()
       const mode=input.mode
-      const {chart}=FolkContext.makeContext(input,target,{mode,dateMode,version,time:clock.time},now)
+      // 排本命盘与模拟规则解耦，缺少新版模块时仍可打开版本选择器。
+      const chart=chartFor(input,mode,now)
       const choices=[chart]
       if (input.longitude) choices.push(chartFor(input,mode==='solar'?'clock':'solar',now))
       const diffs=comparePillars(choices,input.reference)

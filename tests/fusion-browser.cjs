@@ -39,7 +39,7 @@ async function run(){
       await p.locator('.timeMode label').last().click()
       await p.locator('.gender label').last().click()
       await p.click('#profile [type=submit]')
-      assert.equal(await p.inputValue('#ruleVersion'),'fusion-1')
+      assert.equal(await p.inputValue('#ruleVersion'),'fusion-2.0')
       await p.check('#externalOn')
       assert.ok(await p.isDisabled('#useOffset'))
       const note='<b id="observe">敲门三声</b>'

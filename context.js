@@ -7,7 +7,7 @@ const FolkContext = (() => {
     (typeof FolkRuleVersions==='undefined'?null:FolkRuleVersions)
   // 旧包可独立运行。新版执行文件缺失时拒绝指定的版本，不能静默改版。
   const isFusion=registry?.isFusion??(version=>version==='fusion-1')
-  const defaultVersion='fusion-1'
+  const defaultVersion='fusion-2.0'
 
   // The caller resolves daily/next once. Validate that civil date with the same
   // parser as a custom date, without advancing "next" again or reading a clock.
