@@ -32,7 +32,7 @@ async function run(){
       assert.equal(await p.locator('#fxMatrix button').count(),20)
       assert.match(await p.textContent('#fxMatrix'),/支持/)
       await p.click('#dialog .close')
-      assert.equal(await p.inputValue('#ruleVersion'),'fusion-2.0')
+      assert.equal(await p.inputValue('#ruleVersion'),'fusion-2.1')
       assert.ok(await p.isDisabled('#generate'))
       assert.match(await p.textContent('#fusionReason'),new RegExp(name))
       if(moduleName!=='meihua'){

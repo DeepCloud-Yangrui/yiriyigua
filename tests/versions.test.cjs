@@ -8,13 +8,13 @@ const core = require('./fixtures/core-2.1.json')
 const chart = chartFor(classic.birth,'clock')
 const {date} = classic
 
-test('历史演示不跟随个人版本，双参数入口默认按融合版 2.0 综合排序',()=>{
+test('历史演示不跟随个人版本，双参数入口默认按融合版 2.1 综合排序',()=>{
   const personal=derive(chart,date)
-  assert.equal(personal.method.version,'fusion-2.0')
+  assert.equal(personal.method.version,'fusion-2.1')
   assert.equal(personal.policy,'combined')
-  assert.deepEqual(personal,derive(chart,date,{version:'fusion-2.0'}))
-  assert.equal(personal.readings.baziVerdict.revision,'verdict-1')
-  assert.ok(personal.steps.every(s=>s.refinement.revision==='verdict-1'))
+  assert.deepEqual(personal,derive(chart,date,{version:'fusion-2.1'}))
+  assert.equal(personal.readings.baziVerdict.revision,'verdict-2')
+  assert.ok(personal.steps.every(s=>s.refinement.revision==='verdict-2'))
   assert.deepEqual(personal.steps.map(s=>s.value),[18,28,3,23,13,2,7])
   assert.deepEqual(derive(chart,date,{version:core.version}).steps.map(s=>s.value),core.order)
   const history=derive(chart,date,{version:classic.version})
@@ -24,11 +24,11 @@ test('历史演示不跟随个人版本，双参数入口默认按融合版 2.0 
   assert.deepEqual(derive(chart,date),personal)
 })
 
-test('不传版本也执行 2.0 通关，原融合版和两个过渡版本可单独复现',()=>{
+test('不传版本也执行 2.1 通关，原融合版和两个过渡版本可单独复现',()=>{
   const c=chartFor({date:'2000-06-07',time:'12:00',gender:'女'},'clock')
   const options={external:{enabled:true,value:1}}
   const auto=derive(c,date,options)
-  assert.equal(auto.version,'fusion-2.0')
+  assert.equal(auto.version,'fusion-2.1')
   assert.equal(auto.steps[5].refinement.prioritySource,'bridge')
   assert.equal(auto.steps[5].value,5)
   for (const version of ['fusion-1','fusion-1.1','fusion-1.2']) {
@@ -118,19 +118,35 @@ for(const f of [classic,core]) {
   })
 }
 
-test('手动切换不改变 2.0 默认入口，不能偷换上下文',()=>{
+test('手动切换不改变 2.1 默认入口，不能偷换上下文',()=>{
   const {makeContext}=require('../context')
   for (const version of require('../rule-versions').fusionVersions.slice(1)){
     const context=makeContext(chart,date,{version})
     assert.equal(derive(chart,date,{context}).version,version)
     assert.throws(()=>derive(chart,date,{context,version:'fusion-1'}),/不一致/)
-    assert.equal(derive(chart,date).version,'fusion-2.0')
+    assert.equal(derive(chart,date).version,'fusion-2.1')
   }
 })
 
-test('手动版 2.1 与默认版使用各自的裁决和调候修订',()=>{
+test('丙巳盘默认第六步走 2.1 通关，手动回到 2.0 后可重现旧结果',()=>{
+  const {defaultVersion,makeContext}=require('../context')
+  const c=chartFor({date:'1973-05-10',time:'00:00',gender:'女'},'clock')
+  assert.equal(defaultVersion,'fusion-2.1')
+  const automatic=derive(c,date)
+  assert.deepEqual(automatic,derive(c,date,{version:'fusion-2.1'}))
+  assert.equal(automatic.readings.climateNeed.status,'已有')
+  assert.equal(automatic.steps[5].refinement.prioritySource,'bridge')
+  assert.equal(automatic.steps[5].value,9)
+  const context=makeContext(c,date,{version:'fusion-2.0'})
+  const previous=derive(c,date,{context})
+  assert.equal(previous.readings.climateNeed.status,'部分具备')
+  assert.equal(previous.steps[5].value,10)
+  assert.deepEqual(derive(c,date),automatic)
+})
+
+test('默认版 2.1 与手动版 2.0 使用各自的裁决和调候修订',()=>{
   for(const [v,rev,c] of [['fusion-2.1','verdict-2','conditions-2'],['fusion-2.0','verdict-1','conditions-1']]){
-    const result=v==='fusion-2.0'?derive(chart,date):derive(chart,date,{version:v})
+    const result=v==='fusion-2.1'?derive(chart,date):derive(chart,date,{version:v})
     assert.equal(result.version,v)
     assert.equal(result.readings.baziVerdict.revision,rev)
     assert.equal(result.readings.climateNeed.revision,c)

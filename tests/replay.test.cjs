@@ -16,7 +16,7 @@ test('保留原融合版排序，默认午时、自选时刻和规则版本互�
   const result=derive(chart,date,{version})
   assert.equal(result.method.version,version)
   assert.deepEqual(result.steps,numbers().steps)
-  assert.deepEqual(derive(chart,date).steps,derive(chart,date,{version:'fusion-2.0'}).steps)
+  assert.deepEqual(derive(chart,date).steps,derive(chart,date,{version:'fusion-2.1'}).steps)
   assert.equal(derive(chart,date,{version:'core-2.1'}).version,'core-2.1')
   assert.throws(()=>derive(chart,date,{school:'seasonal'}),/扶抑/)
   assert.equal(derive(chart,date,{version:'classic-1'}).front[2],9)

@@ -6,7 +6,7 @@ const {collect,opinions,crossLinks} = require('../fusion-input')
 const core = require('./fixtures/core-2.1.json')
 
 const now=Date.parse('2026-12-23T00:00:00Z')
-// 这些逐项修改流派的测试针对初版原始意见。2.0 在核盘时统一裁决。
+// 这些逐项修改流派的测试针对初版原始意见。2.0 和 2.1 在核盘时统一裁决。
 const context=(birth=core.birth,date=core.date)=>makeContext(birth,date,{version:'fusion-1'},now)
 const example=collect(context())
 const forSystem=(list,name)=>list.filter(f=>f.system===name && f.usage==='参与计算')
@@ -151,10 +151,10 @@ test('修正版可单独传入六爻，替换卦象只影响梅花，陈旧记�
 
 test('融合版默认按输入复核，裸六爻不能替代时间起卦，同卦报数可以独立生成',()=>{
   const ctx=makeContext(core.birth,core.date,{},now)
-  assert.equal(ctx.version,'fusion-2.0')
+  assert.equal(ctx.version,'fusion-2.1')
   assert.deepEqual(collect(ctx,deriveGua(8,8,6)).missing,['meihua'])
   const reported=collect(makeContext(core.birth,core.date,{casting:'numbers',report:[8,16]},now))
-  assert.equal(reported.ctx.version,'fusion-2.0')
+  assert.equal(reported.ctx.version,'fusion-2.1')
   assert.deepEqual(reported.missing,[])
   assert.equal(reported.meihua.facts.gua.name,'坤为地')
   assert.equal(reported.meihua.facts.gua.line,6)

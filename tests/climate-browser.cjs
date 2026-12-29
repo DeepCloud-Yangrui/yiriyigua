@@ -54,7 +54,7 @@ async function run(){
       await p.locator('.timeMode label').last().click()
       await p.locator('.gender label').last().click()
       await p.click('#profile [type=submit]')
-      assert.equal(await p.inputValue('#ruleVersion'),'fusion-2.0')
+      assert.equal(await p.inputValue('#ruleVersion'),'fusion-2.1')
       await p.click('#readBazi')
       await p.click('[data-bazi=schools]')
       await p.click('[data-school=seasonal]')

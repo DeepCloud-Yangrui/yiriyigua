@@ -42,7 +42,7 @@ test('改动前的原始七步能完整复算，换规则或换上下文都拒�
   }
 })
 
-test('手动版精确匹配两处修订与底本',()=>{
+test('默认版 2.1 精确匹配两处修订与底本',()=>{
   const {supports}=require('../climate-choice')
   const pack=getRulePack('fusion-2.1')
   assert.deepEqual(pack,{version:'fusion-2.1',revision:'verdict-2',strategy:'verdict',conditionRevision:'conditions-2',
